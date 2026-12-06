@@ -151,7 +151,10 @@
   socket.on('map', () => { deadInfo = null; endInfo = null; });
   socket.on('round-end', (d) => { roundInfo = d; });
   socket.on('dead', (d) => { deadInfo = d; navigator.vibrate && navigator.vibrate(300); });
-  socket.on('ended', (d) => { endInfo = d; });
+  socket.on('ended', (d) => {
+    endInfo = d;
+    if (d.winner) SFX.victory(d.wn === myN ? 1 : 0.6); // todos ouvem a fanfarra; o campeão mais alto
+  });
 
   // ---------- sons ----------
   // Golpes e choques de outros jogadores soam mais baixo quanto mais longe da câmera (e no lado certo).

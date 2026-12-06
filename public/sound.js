@@ -2,11 +2,12 @@
 //   SFX.swing(vol, pan)  — espada cortando o ar
 //   SFX.clash(vol, pan)  — espadas se cruzando (clang metálico)
 //   SFX.death(vol, pan)  — jogador eliminado (golpe surdo + tom descendo)
+//   SFX.victory(vol)     — fanfarra quando alguém vence a partida
 //   música de fundo em loop (tambores + baixo + arpejo, em Lá menor)
 // O navegador só libera áudio depois de um toque/clique: o primeiro gesto destrava tudo.
 window.SFX = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, master, sfxBus, musicBus, noiseBuf;
+  let ctx = null, master, sfxBus, musicBus, duck, noiseBuf;
   // modo: 2 = efeitos + música, 1 = só efeitos, 0 = mudo
   let mode = 2;
   try { const v = localStorage.getItem('br-sound'); if (v !== null) mode = +v; } catch (e) {}
@@ -24,7 +25,9 @@ window.SFX = (() => {
     comp.threshold.value = -14; comp.ratio.value = 4;
     master.connect(comp).connect(ctx.destination);
     sfxBus = ctx.createGain(); sfxBus.connect(master);
-    musicBus = ctx.createGain(); musicBus.connect(master);
+    musicBus = ctx.createGain();
+    duck = ctx.createGain(); // abaixa a música enquanto toca a fanfarra
+    musicBus.connect(duck).connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -181,6 +184,60 @@ window.SFX = (() => {
     }
   }
 
+  // ---------- vitória: fanfarra de metais em Lá maior + tímpanos ----------
+  function brass(freq, t, dur, amp, dst) {
+    // duas serras levemente desafinadas + filtro que "abre" no ataque soam como metal
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'lowpass'; f.Q.value = 1.5;
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.exponentialRampToValueAtTime(3200, t + 0.06);
+    f.frequency.exponentialRampToValueAtTime(1400, t + Math.min(dur, 0.4));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.03);
+    g.gain.setValueAtTime(amp * 0.8, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    f.connect(g).connect(dst);
+    for (const det of [-6, 6]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det;
+      o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+  function timpani(t, amp, dst) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(98, t + 0.3);
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(g).connect(dst);
+    o.start(t); o.stop(t + 0.65);
+  }
+  function victory(vol = 1) {
+    if (!ready() || vol <= 0.01) return;
+    const t = ctx.currentTime + 0.05, dst = out(vol * 0.5, 0), b = 0.14; // b = duração de uma "tercina"
+    // abaixa a música e volta aos poucos
+    duck.gain.cancelScheduledValues(ctx.currentTime);
+    duck.gain.setTargetAtTime(0.15, ctx.currentTime, 0.05);
+    duck.gain.setTargetAtTime(1, t + 3.2, 0.6);
+    const m = (n) => 440 * Math.pow(2, (n - 69) / 12);
+    // tã-tã-tã-TÃÃ ... tã-TÃÃÃÃ
+    const melody = [[69, 0, 1], [69, 1, 1], [69, 2, 1], [73, 3, 3], [71, 6, 1.5], [73, 7.5, 1.5], [76, 9, 1], [81, 10, 8]];
+    for (const [n, at, len] of melody) brass(m(n), t + at * b, len * b + 0.05, 0.22, dst);
+    // acorde final (Lá maior) e baixo
+    const end = t + 10 * b;
+    for (const n of [57, 61, 64]) brass(m(n), end, 8 * b + 0.3, 0.1, dst);
+    brass(m(45), end, 8 * b + 0.3, 0.16, dst);
+    // tímpanos: marcação no início e rufar no final
+    for (const at of [0, 3, 6, 9]) timpani(t + at * b, 0.6, dst);
+    for (let i = 0; i < 8; i++) timpani(end + i * 0.05, 0.25 + i * 0.05, dst);
+    // brilho de prato no acorde final
+    const hp = ctx.createBiquadFilter(), cg = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 5000;
+    cg.gain.setValueAtTime(0.4, end + 0.4);
+    cg.gain.exponentialRampToValueAtTime(0.0001, end + 1.6);
+    noise(end + 0.4, 1.0).connect(hp).connect(cg).connect(dst);
+  }
+
   // ---------- música de fundo ----------
   // 16 passos por compasso (semicolcheias), 4 compassos: Am - F - C - G
   const BPM = 112, STEP = 60 / BPM / 4;
@@ -257,5 +314,5 @@ window.SFX = (() => {
     timer = setInterval(schedule, 40);
   }
 
-  return { swing, clash, death, toggle, bindButton, setMusicVolume, unlock };
+  return { swing, clash, death, victory, toggle, bindButton, setMusicVolume, unlock };
 })();

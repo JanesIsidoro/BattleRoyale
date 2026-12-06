@@ -56,6 +56,7 @@
   });
   socket.on('ended', (d) => {
     ended = d;
+    if (d.winner) SFX.victory(1);
     $('rank').innerHTML = list(`🏆 ${esc(d.winner || 'Nobody')} won with ${d.wk} kill(s) — total over ${d.rounds} round(s)${d.tiebreaks ? ' + tiebreaker' : ''}`, d.ranking);
   });
   socket.on('roster', (r) => {
