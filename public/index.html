@@ -14,6 +14,9 @@
     h1 { margin: 0; font-size: 24px; }
     #qr { background: #fff; border-radius: 12px; padding: 10px; }
     #qr img { width: 100%; display: block; }
+    #qr img:not([src]) { visibility: hidden; aspect-ratio: 1; }
+    #code { font-size: 22px; font-weight: 800; letter-spacing: 4px; text-align: center; color: #f1c40f; }
+    #code:empty { display: none; }
     #url { font-size: 13px; word-break: break-all; opacity: .8; text-align: center; }
     #status { font-size: 18px; font-weight: 700; text-align: center; }
     button { font-size: 18px; font-weight: 700; padding: 12px; border-radius: 10px; border: 0; background: #f1c40f; color: #222; cursor: pointer; }
@@ -44,6 +47,7 @@
     body.lobby #qr { width: min(calc(100vh - 140px), 52vw); padding: 16px; border-radius: 20px; }
     body.lobby #hint { display: block; font-size: 26px; font-weight: 800; text-align: center; }
     body.lobby #url { font-size: 20px; opacity: .85; }
+    body.lobby #code { font-size: 34px; }
     body.lobby #ctrl { grid-area: ctrl; }
     body.lobby h1 { font-size: 44px; }
     body.lobby #status { font-size: 28px; text-align: left; color: #f1c40f; }
@@ -73,7 +77,8 @@
     <div id="side">
       <div id="qrbox">
         <div id="hint">📱 Point your phone camera here to join</div>
-        <div id="qr"><img src="/qr.svg" alt="QR code to join"></div>
+        <div id="qr"><img id="qrimg" alt="QR code to join"></div>
+        <div id="code"></div>
         <div id="url"></div>
       </div>
       <div id="ctrl">

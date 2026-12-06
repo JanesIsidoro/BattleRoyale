@@ -17,11 +17,13 @@
     #inner { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 760px; padding: 14px; text-align: center; }
     #join h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
     #join p { margin: 0; opacity: .75; font-size: 13px; max-width: 360px; }
-    #name { font-size: 20px; padding: 10px 14px; border-radius: 12px; border: 2px solid #4b7a52; background: #0b130d;
+    #name, #room { font-size: 20px; padding: 10px 14px; border-radius: 12px; border: 2px solid #4b7a52; background: #0b130d;
       color: #fff; width: 240px; text-align: center; outline: none; user-select: text; -webkit-user-select: text; }
     #go { font-size: 20px; font-weight: 700; padding: 12px 36px; border-radius: 12px; border: 0; background: #f1c40f; color: #222; }
     #msg { color: #ff8a80; min-height: 18px; font-size: 14px; }
-    #join.edit #name, #join.edit p { display: none; }
+    #room { text-transform: uppercase; letter-spacing: 3px; }
+    #room.hidden { display: none; }
+    #join.edit #name, #join.edit #room, #join.edit p { display: none; }
 
     #editor { display: flex; gap: 12px; width: 100%; align-items: stretch; }
     #pvbox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -69,6 +71,7 @@
           <div id="opts"></div>
         </div>
       </div>
+      <input id="room" maxlength="8" placeholder="Session code" autocomplete="off" autocapitalize="characters">
       <input id="name" maxlength="14" placeholder="Your nickname" autocomplete="off">
       <button id="go">JOIN</button>
       <div id="msg"></div>

@@ -1,12 +1,10 @@
 (() => {
   const socket = io({ transports: ['websocket', 'polling'] });
   BR.attach(socket);
-  const key = new URLSearchParams(location.search).get('key') || '';
   const $ = (id) => document.getElementById(id);
   let isHost = false, ended = null, roundInfo = null;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  fetch('/join-url').then((r) => r.json()).then((d) => { $('url').textContent = d.url; }).catch(() => {});
 
   // ---------- seleção de mapa ----------
   const MAPS = [['aleatorio', '🎲', 'Random'], ...Object.entries(BR.THEMES).map(([id, t]) => [id, t.icon, t.name])];
@@ -19,9 +17,26 @@
     for (const b of $('maps').children) b.classList.toggle('on', b.dataset.m === BR.world.choice);
   }
 
-  socket.on('connect', () => socket.emit('host', key));
-  socket.on('host-ok', () => { isHost = true; });
-  socket.on('host-denied', () => { isHost = false; $('status').textContent = 'Modo espectador (chave inválida)'; });
+  // ---------- sessão ----------
+  // Cada tela de host cria a própria sessão. O código e o token ficam na aba (sessionStorage),
+  // então recarregar a página retoma a mesma sessão; outra aba/PC cria uma sessão nova.
+  let session = null;
+  try { session = JSON.parse(sessionStorage.getItem('br-session')); } catch (e) {}
+  socket.on('connect', () => socket.emit('host', session || {}));
+  socket.on('host-ok', (d) => {
+    isHost = true;
+    const changed = !session || session.code !== d.code;
+    session = d;
+    try { sessionStorage.setItem('br-session', JSON.stringify(d)); } catch (e) {}
+    if (changed || !$('qrimg').getAttribute('src')) {
+      const q = `?room=${encodeURIComponent(d.code)}`;
+      $('qrimg').src = `/qr.svg${q}`;
+      $('code').textContent = `Session ${d.code}`;
+      fetch(`/join-url${q}`).then((r) => r.json()).then((j) => { $('url').textContent = j.url; }).catch(() => {});
+    }
+  });
+  socket.on('host-replaced', () => { isHost = false; $('status').textContent = 'This session was opened in another tab'; });
+  socket.on('server-full', () => { $('status').textContent = 'Server is full. Try again in a few minutes.'; });
   socket.on('map', () => { ended = null; markMap(); });
   const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} kill(s)</li>`).join('') + '</ol>';
   socket.on('round-end', (d) => {

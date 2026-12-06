@@ -98,6 +98,20 @@
   // ---------- Entrar / editar ----------
   let myN = null, myName = '', deadInfo = null, endInfo = null, roundInfo = null, editing = false;
   try { nameEl.value = localStorage.getItem('br-name') || ''; } catch (e) {}
+  // sessão: vem do QR Code (?room=CODE); sem ela, o jogador digita o código mostrado no telão
+  const roomEl = $('room');
+  const normRoom = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  let room = normRoom(new URLSearchParams(location.search).get('room'));
+  if (room) { roomEl.value = room; roomEl.classList.add('hidden'); }
+  // volta para a tela de entrada (sessão não existe mais, etc.)
+  function backToJoin(text) {
+    myN = null; BR.world.me = null; editing = false;
+    joinEl.classList.remove('edit');
+    goEl.textContent = 'JOIN';
+    roomEl.classList.remove('hidden');
+    joinEl.style.display = 'flex';
+    msgEl.textContent = text;
+  }
 
   function openEditor() {
     editing = true;
@@ -115,17 +129,25 @@
       joinEl.style.display = 'none';
       return;
     }
+    room = normRoom(roomEl.value);
+    if (!room) { msgEl.textContent = 'Enter the session code shown on the host screen.'; roomEl.classList.remove('hidden'); return; }
     myName = nameEl.value.trim().slice(0, 14) || 'Player';
     try { localStorage.setItem('br-name', myName); } catch (e) {}
-    socket.emit('join', { name: myName, look });
+    msgEl.textContent = '';
+    socket.emit('join', { name: myName, look, room });
     // tela cheia + paisagem (ignorado onde não houver suporte, ex.: iPhone)
     const el = document.documentElement;
     const fs = el.requestFullscreen || el.webkitRequestFullscreen;
     if (fs) Promise.resolve(fs.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
   };
-  socket.on('welcome', (d) => { myN = d.n; BR.world.me = d.n; if (d.name) myName = d.name; joinEl.style.display = 'none'; });
+  socket.on('welcome', (d) => {
+    myN = d.n; BR.world.me = d.n; if (d.name) myName = d.name; joinEl.style.display = 'none';
+    if (d.room && new URLSearchParams(location.search).get('room') !== d.room) history.replaceState(null, '', `/play?room=${d.room}`);
+  });
+  socket.on('no-room', () => backToJoin('Session not found. Scan the QR code on the host screen again.'));
+  socket.on('room-closed', () => backToJoin('This session has ended. Scan the QR code of a new session.'));
   socket.on('full', () => { msgEl.textContent = 'Room is full. Wait for the next match.'; });
-  socket.on('connect', () => { if (myName && myN !== null) socket.emit('join', { name: myName, look }); }); // reconexão
+  socket.on('connect', () => { if (myName && myN !== null) socket.emit('join', { name: myName, look, room }); }); // reconexão
   socket.on('map', () => { deadInfo = null; endInfo = null; });
   socket.on('round-end', (d) => { roundInfo = d; });
   socket.on('dead', (d) => { deadInfo = d; navigator.vibrate && navigator.vibrate(300); });

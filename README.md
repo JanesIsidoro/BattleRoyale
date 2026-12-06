@@ -11,20 +11,29 @@ npm start
 ```
 
 1. Open `http://localhost:3000` on the PC connected to the big screen/projector (the **host** screen).
-2. Players scan the **QR code**. It already points to the PC's IP on the network (`http://192.168.x.x:3000/play`).
+   It creates a new **session** with its own code (e.g. `K7QXP`).
+2. Players scan the **QR code**, which takes them straight into that session
+   (`http://192.168.x.x:3000/play?room=K7QXP`). They can also open `/play` and type the code.
 3. With 2 or more players, click **Start match**.
+
+## Sessions
+
+- Every host screen creates its own session, so several groups can play on the same server at the same time,
+  each with its own players, map and scoreboard. No password or key is needed.
+- Only the screen that created a session controls it. Reloading that page keeps the same session
+  (the code stays saved in the browser tab); opening the host page in a new tab or on another PC creates a new session.
+- A session is removed 2 minutes after its host leaves if nobody is left in it, or 15 minutes after the host leaves
+  in any case.
+- Limits: 40 players per session (`MAX_PLAYERS`) and 100 sessions per server (`MAX_ROOMS`).
 
 > All phones must be on the same Wi-Fi as the PC. If the Windows firewall asks, allow port 3000.
 
 ## Deploy to the internet (e.g. Render)
 
 - The repository includes a `render.yaml`: on Render, use **New → Blueprint** and point it at this repository.
-  It creates a Web Service (Node 20, `npm ci` / `npm start`, health check at `/healthz`) and generates a random
-  `HOST_KEY` (see its value under **Environment** in the Render dashboard).
+  It creates a Web Service (Node 20, `npm ci` / `npm start`, health check at `/healthz`).
 - Or create a **Web Service** manually: Build `npm ci` · Start `npm start`.
 - Set `PUBLIC_URL=https://your-app.onrender.com` (optional, since the QR code uses the domain being accessed).
-- Set `HOST_KEY=somepassword` and open the host at `https://your-app.onrender.com/?key=somepassword`,
-  so only you can start matches.
 - The service must support WebSocket (Render does).
 
 ## Controls
@@ -79,7 +88,7 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
 
 ## Quick tweaks (top of `server.js`)
 
-`MAP`, `SPEED`, `P_R` (player size), `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
+`MAP`, `SPEED`, `P_R` (player size), `MAX_ROOMS`, `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
 Each map's generation lives in the `GEN` object in `server.js`, and the visuals (colors, decoration, obstacles) live in `THEMES`/`OBST` in `common.js`.
 
 ## Structure
