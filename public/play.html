@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f1a12">
+  <title>Battle Royale — Jogador</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0f1a12; overflow: hidden; touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: system-ui, sans-serif; color: #fff; }
+    canvas#cv { display: block; position: fixed; inset: 0; }
+    #join { position: fixed; inset: 0; display: flex; background: radial-gradient(circle at 50% 30%, #24402a, #0b130d);
+      z-index: 5; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+    #inner { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 760px; padding: 14px; text-align: center; }
+    #join h1 { margin: 0; font-size: 26px; letter-spacing: 1px; }
+    #join p { margin: 0; opacity: .75; font-size: 13px; max-width: 360px; }
+    #name { font-size: 20px; padding: 10px 14px; border-radius: 12px; border: 2px solid #4b7a52; background: #0b130d;
+      color: #fff; width: 240px; text-align: center; outline: none; user-select: text; -webkit-user-select: text; }
+    #go { font-size: 20px; font-weight: 700; padding: 12px 36px; border-radius: 12px; border: 0; background: #f1c40f; color: #222; }
+    #msg { color: #ff8a80; min-height: 18px; font-size: 14px; }
+    #join.edit #name, #join.edit p { display: none; }
+
+    #editor { display: flex; gap: 12px; width: 100%; align-items: stretch; }
+    #pvbox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    #pvbox .btns { display: flex; flex-direction: column; gap: 6px; }
+    #pv { width: 130px; height: 140px; image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 12px;
+      border: 2px solid #4b7a52; background: #2c4a2e; }
+    .small { font-size: 13px; font-weight: 700; padding: 7px 10px; border-radius: 8px; border: 0; background: #2c4a2e; color: #fff; width: 130px; }
+    #panel { flex: 1; min-width: 0; background: rgba(0,0,0,.3); border-radius: 12px; padding: 8px; text-align: left; }
+    #tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+    .tab { font-size: 20px; padding: 5px 8px; border-radius: 8px; background: #1d3322; border: 2px solid transparent; flex: none; }
+    .tab.on { border-color: #f1c40f; background: #2c4a2e; }
+    #tabname { font-weight: 700; margin: 6px 2px; font-size: 14px; }
+    .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+    .item { background: #1d3322; border: 2px solid transparent; border-radius: 8px; padding: 4px 2px; color: #fff;
+      font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .item img { width: 32px; height: 50px; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .item.on { border-color: #f1c40f; background: #2c4a2e; }
+    .sw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .swc { width: 30px; height: 30px; border-radius: 6px; border: 2px solid rgba(0,0,0,.5); }
+    .swc.on { outline: 3px solid #f1c40f; outline-offset: 1px; }
+    @media (orientation: portrait), (max-width: 520px) { #editor { flex-direction: column; align-items: center; } #pvbox { flex-direction: row; } }
+
+    #edit { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 4; display: none;
+      font-size: 15px; font-weight: 700; padding: 9px 16px; border-radius: 12px; border: 0; background: #f1c40f; color: #222; }
+  </style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <button id="edit">👕 Personalizar</button>
+  <div id="join">
+    <div id="inner">
+      <h1>⚔️ BATTLE ROYALE</h1>
+      <p>Monte seu boneco! Joystick: mover (o boneco vira para onde anda) · botão ⚔️: golpear para frente. Espadas que se cruzam empurram os dois para trás. Cada abate vale 1 ponto! Jogue com o celular deitado.</p>
+      <div id="editor">
+        <div id="pvbox">
+          <canvas id="pv" width="26" height="28"></canvas>
+          <div class="btns">
+            <button class="small" id="rot">↻ Girar</button>
+            <button class="small" id="rand">🎲 Aleatório</button>
+          </div>
+        </div>
+        <div id="panel">
+          <div id="tabs"></div>
+          <div id="tabname"></div>
+          <div id="opts"></div>
+        </div>
+      </div>
+      <input id="name" maxlength="14" placeholder="Seu apelido" autocomplete="off">
+      <button id="go">ENTRAR</button>
+      <div id="msg"></div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/common.js"></script>
+  <script src="/play.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battle Royale — Host</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0b130d; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+    #wrap { display: flex; height: 100%; }
+    #stage { flex: 1; position: relative; min-width: 0; }
+    #cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #side { width: 340px; padding: 18px; background: #132017; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    h1 { margin: 0; font-size: 24px; }
+    #qr { background: #fff; border-radius: 12px; padding: 10px; }
+    #qr img { width: 100%; display: block; }
+    #url { font-size: 13px; word-break: break-all; opacity: .8; text-align: center; }
+    #status { font-size: 18px; font-weight: 700; text-align: center; }
+    button { font-size: 18px; font-weight: 700; padding: 12px; border-radius: 10px; border: 0; background: #f1c40f; color: #222; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: default; }
+    #list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: flex; align-items: center; gap: 4px; padding: 2px 10px 2px 4px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #111; }
+    .chip img { width: 16px; height: 25px; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .chip.wait { opacity: .5; }
+    #maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #maps button { font-size: 13px; padding: 8px 4px; background: #24402a; color: #fff; border: 2px solid transparent; }
+    #maps button.on { border-color: #f1c40f; background: #2f5535; }
+    #cfg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #cfg label { font-size: 12px; opacity: .8; display: flex; flex-direction: column; gap: 3px; }
+    #cfg select { font-size: 15px; padding: 7px; border-radius: 8px; border: 0; background: #24402a; color: #fff; }
+    #stop { background: #c0392b; color: #fff; font-size: 14px; padding: 8px; display: none; }
+    #rank { font-size: 14px; }
+    #rank ol { margin: 4px 0 0; padding-left: 22px; }
+    #ctrl, #players, #qrbox { display: flex; flex-direction: column; gap: 12px; }
+    #rank:empty, #hint { display: none; }
+    @media (max-width: 800px) { #wrap { flex-direction: column; } #side { width: 100%; height: 45%; } }
+
+    /* ---- Sala de espera: sem mapa, QR Code e lista de jogadores o maior possível ---- */
+    body.lobby #stage { display: none; }
+    body.lobby #side { width: 100%; height: 100%; padding: 24px; gap: 28px; display: grid;
+      grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "qr ctrl" "qr players"; }
+    body.lobby #qrbox { grid-area: qr; align-items: center; justify-content: center; }
+    body.lobby #qr { width: min(calc(100vh - 140px), 52vw); padding: 16px; border-radius: 20px; }
+    body.lobby #hint { display: block; font-size: 26px; font-weight: 800; text-align: center; }
+    body.lobby #url { font-size: 20px; opacity: .85; }
+    body.lobby #ctrl { grid-area: ctrl; }
+    body.lobby h1 { font-size: 44px; }
+    body.lobby #status { font-size: 28px; text-align: left; color: #f1c40f; }
+    body.lobby #cfg label { font-size: 15px; }
+    body.lobby #cfg select { font-size: 20px; padding: 10px; }
+    body.lobby #start { font-size: 26px; padding: 16px; }
+    body.lobby #maps { grid-template-columns: repeat(6, 1fr); }
+    body.lobby #maps button { font-size: 16px; padding: 10px 4px; }
+    body.lobby #players { grid-area: players; min-height: 0; }
+    body.lobby #players > b { font-size: 26px; }
+    body.lobby #list { gap: 10px; overflow-y: auto; align-content: flex-start; }
+    body.lobby .chip { font-size: 22px; padding: 4px 18px 4px 8px; gap: 8px; }
+    body.lobby .chip img { width: 26px; height: 40px; }
+    body.lobby .chip.wait { opacity: 1; } /* na sala de espera ninguém está "de fora" */
+    body.lobby #rank { font-size: 20px; background: #1d3322; border: 2px solid #f1c40f; border-radius: 14px; padding: 12px 16px;
+      max-height: 32vh; overflow-y: auto; }
+    body.lobby #rank b { font-size: 24px; }
+    @media (max-aspect-ratio: 1/1) {
+      body.lobby #side { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "qr" "ctrl" "players"; overflow-y: auto; }
+      body.lobby #qr { width: min(88vw, 55vh); }
+    }
+  </style>
+</head>
+<body class="lobby">
+  <div id="wrap">
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <div id="side">
+      <div id="qrbox">
+        <div id="hint">📱 Aponte a câmera do celular para entrar</div>
+        <div id="qr"><img src="/qr.svg" alt="QR Code para entrar"></div>
+        <div id="url"></div>
+      </div>
+      <div id="ctrl">
+      <h1>⚔️ Battle Royale</h1>
+      <div id="status">Conectando…</div>
+      <div id="rank"></div>
+      <div id="cfg">
+        <label>Rounds
+          <select id="rounds">
+            <option value="1">1 round</option><option value="2">2 rounds</option><option value="3" selected>3 rounds</option>
+            <option value="4">4 rounds</option><option value="5">5 rounds</option><option value="7">7 rounds</option><option value="10">10 rounds</option>
+          </select>
+        </label>
+        <label>Duração de cada round
+          <select id="dur">
+            <option value="60">1 min</option><option value="90">1 min 30</option><option value="120" selected>2 min</option>
+            <option value="180">3 min</option><option value="300">5 min</option>
+          </select>
+        </label>
+      </div>
+      <button id="start" disabled>Iniciar partida</button>
+      <button id="stop">Encerrar partida agora</button>
+      <div><b>Mapa</b></div>
+      <div id="maps"></div>
+      </div>
+      <div id="players">
+        <b>Jogadores (<span id="count">0</span>)</b>
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/common.js"></script>
+  <script src="/host.js"></script>
+</body>
+</html>

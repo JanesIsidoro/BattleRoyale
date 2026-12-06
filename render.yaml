@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: battle-royale-2d
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST_KEY
+        generateValue: true
