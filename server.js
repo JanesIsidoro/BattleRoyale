@@ -409,9 +409,9 @@ function kill(victim, killer, cause = 'zona') {
   victim.alive = false;
   victim.hp = 0;
   if (killer && killer !== victim) killer.kills++;
-  const causeName = cause === 'lava' ? 'Lava' : 'Zona';
+  const causeName = cause === 'lava' ? 'Lava' : 'Zone';
   pushFeed({ k: killer ? killer.name : causeName, kc: killer ? killer.color : cause === 'lava' ? '#ff7b1c' : '#b36bff', v: victim.name, vc: victim.color });
-  io.to(victim.id).emit('dead', { by: killer ? killer.name : cause === 'lava' ? 'a lava' : 'a zona', place: victim.place });
+  io.to(victim.id).emit('dead', { by: killer ? killer.name : cause === 'lava' ? 'the lava' : 'the zone', place: victim.place });
 }
 
 // ---------------- Pontuação: soma dos abates de todos os rounds ----------------
@@ -629,7 +629,7 @@ io.on('connection', (sock) => {
     if (players.has(sock.id)) return;
     if (players.size >= MAX_PLAYERS) return sock.emit('full');
     const rawName = typeof data === 'string' ? data : data && data.name;
-    const base = String(rawName || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Jogador';
+    const base = String(rawName || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Player';
     const name = uniqueName(base);
     const n = nextN++;
     players.set(sock.id, {
@@ -704,7 +704,7 @@ io.on('connection', (sock) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Battle Royale rodando na porta ${PORT}`);
-  console.log(`Host (telão):  http://localhost:${PORT}/`);
-  console.log(`Jogadores:     ${PUBLIC_URL ? PUBLIC_URL : `http://${lanIP()}:${PORT}`}/play`);
+  console.log(`Battle Royale running on port ${PORT}`);
+  console.log(`Host (screen): http://localhost:${PORT}/`);
+  console.log(`Players:       ${PUBLIC_URL ? PUBLIC_URL : `http://${lanIP()}:${PORT}`}/play`);
 });

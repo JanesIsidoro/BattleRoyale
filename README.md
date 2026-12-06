@@ -1,92 +1,94 @@
-# Battle Royale 2D: navegador + celular + QR Code
+# Battle Royale 2D: browser + phone + QR code
 
-Multiplayer para cerca de 30 pessoas (limite configurável: 40). O servidor Node.js controla a partida
-(é autoritativo), então ninguém trapaceia mexendo no navegador.
+Multiplayer for about 30 people (configurable limit: 40). The Node.js server runs the match (it is authoritative),
+so nobody can cheat by tampering with the browser.
 
-## Rodar na rede local (Wi-Fi)
+## Run on a local network (Wi-Fi)
 
 ```bash
 npm install
 npm start
 ```
 
-1. Abra `http://localhost:3000` no PC ligado ao telão/projetor (tela do **host**).
-2. Os jogadores escaneiam o **QR Code**. Ele já aponta para o IP do PC na rede (`http://192.168.x.x:3000/play`).
-3. Com 2 ou mais jogadores, clique em **Iniciar partida**.
+1. Open `http://localhost:3000` on the PC connected to the big screen/projector (the **host** screen).
+2. Players scan the **QR code**. It already points to the PC's IP on the network (`http://192.168.x.x:3000/play`).
+3. With 2 or more players, click **Start match**.
 
-> Todos os celulares precisam estar no mesmo Wi-Fi que o PC. Se o firewall do Windows perguntar, libere a porta 3000.
+> All phones must be on the same Wi-Fi as the PC. If the Windows firewall asks, allow port 3000.
 
-## Publicar na internet (ex.: Render)
+## Deploy to the internet (e.g. Render)
 
-- O repositório tem um `render.yaml`: no Render, use **New → Blueprint** e aponte para este repositório.
-  Ele cria um Web Service (Node 20, `npm ci` / `npm start`, health check em `/healthz`) e gera um `HOST_KEY` aleatório
-  (veja o valor em **Environment** no painel do Render).
-- Ou crie manualmente um **Web Service**: Build `npm ci` · Start `npm start`.
-- Defina `PUBLIC_URL=https://seu-app.onrender.com` (opcional, já que o QR usa o domínio acessado).
-- Defina `HOST_KEY=algumasenha` e abra o host em `https://seu-app.onrender.com/?key=algumasenha`,
-  para que só você consiga iniciar partidas.
-- O serviço precisa aceitar WebSocket (o Render aceita).
+- The repository includes a `render.yaml`: on Render, use **New → Blueprint** and point it at this repository.
+  It creates a Web Service (Node 20, `npm ci` / `npm start`, health check at `/healthz`) and generates a random
+  `HOST_KEY` (see its value under **Environment** in the Render dashboard).
+- Or create a **Web Service** manually: Build `npm ci` · Start `npm start`.
+- Set `PUBLIC_URL=https://your-app.onrender.com` (optional, since the QR code uses the domain being accessed).
+- Set `HOST_KEY=somepassword` and open the host at `https://your-app.onrender.com/?key=somepassword`,
+  so only you can start matches.
+- The service must support WebSocket (Render does).
 
-## Controles
+## Controls
 
-- **Celular** (de preferência na horizontal): o lado esquerdo da tela é o joystick de movimento. O personagem **fica virado
-  para onde anda**. Tocar no lado direito (botão ⚔️) dá um golpe de espada **para o lado em que o personagem está virado**.
-  Um triângulo claro no chão mostra a área do seu golpe.
-- **PC** (para testar): WASD/setas para mover; Espaço, J ou clique para golpear. Use `/play`.
+- **Phone** (preferably in landscape): the left side of the screen is the movement joystick. Your character **faces the
+  direction it walks**. Tapping the right side (⚔️ button) swings the sword **in the direction your character is facing**.
+  A light triangle on the ground shows the area of your strike.
+- **PC** (for testing): WASD/arrow keys to move; Space, J or click to strike. Use `/play`.
 
-## Personagens
+## Characters
 
-Antes de entrar, cada jogador monta o próprio boneco em pixel art: chapéu (bandana, boné, cowboy, gorro, capacete,
-coroa, cartola, fones, viking), cabelo e cor do cabelo, tom de pele, camisa, calça, calçado, acessório de rosto e costas
-(mochila ou capa). Quase tudo tem 16 cores. A escolha fica salva no celular. No lobby e entre partidas, o botão
-**👕 Personalizar** permite trocar o visual.
+Before joining, each player builds their own pixel-art character: hat (bandana, cap, cowboy, beanie, helmet, crown,
+top hat, headphones, viking), hair and hair color, skin tone, shirt, pants, shoes, face accessory and back item
+(backpack or cape). Almost everything comes in 16 colors. The choice is saved on the phone. In the lobby and between
+matches, the **👕 Customize** button lets you change your look.
 
-Para identificar cada jogador: anel colorido nos pés, etiqueta com o nome na cor dele, avatar na lista do telão e nomes
-coloridos no feed de abates. Nomes repetidos ganham número (`Ana`, `Ana 2`…). O seu boneco tem um anel branco e uma seta.
+To tell players apart: colored ring at their feet, name tag in their color, avatar in the big-screen list and colored
+names in the kill feed. Repeated names get a number (`Ana`, `Ana 2`…). Your own character has a white ring and an arrow.
 
-## Mapas
+## Maps
 
-O host escolhe o mapa na tela do telão (ou deixa em **Aleatório**). O lobby já mostra uma prévia.
+The host picks the map on the big screen (or leaves it on **Random**). The lobby shows a preview.
 
-| Mapa | Destaques |
+| Map | Highlights |
 |---|---|
-| 🌲 Floresta | árvores, pedras, ruínas, lagos (água deixa mais lento) |
-| 🏜️ Deserto | rochas, cactos, caixotes, oásis |
-| ❄️ Neve | pinheiros, blocos de gelo, lagos congelados |
-| 🏙️ Cidade | quarteirões com prédios, becos, carros, parques e praça central |
-| 🌋 Vulcão | rochas de basalto e poças de **lava (causam dano)** |
+| 🌲 Forest | trees, rocks, ruins, lakes (water slows you down) |
+| 🏜️ Desert | rocks, cacti, crates, oasis |
+| ❄️ Snow | pine trees, ice blocks, frozen lakes |
+| 🏙️ City | blocks of buildings, alleys, cars, parks and a central square |
+| 🌋 Volcano | basalt rocks and **lava pools (they deal damage)** |
 
-## Regras
+## Rules
 
-- Combate corpo a corpo com espada: o golpe acerta todos num arco de 120° à frente de onde o personagem está virado
-  (alcance curto) e **mata com um único golpe**. Paredes e obstáculos bloqueiam o golpe.
-- **Choque de espadas:** se dois jogadores virados um para o outro golpeiam quase ao mesmo tempo, as espadas se cruzam
-  ("CLANG!"): ninguém perde vida e os dois são jogados para trás, com uma pequena pausa antes do próximo golpe.
-- Não existe cura. A vida (100) só cai fora da zona ou na lava; a espada derruba de uma vez.
-- A zona roxa fecha em 5 fases. O círculo tracejado branco mostra onde ela vai fechar. Quem fica fora toma dano crescente.
-- Quem é eliminado assiste à partida. Quem entra no meio de uma partida joga na próxima.
-- **Rounds:** antes de iniciar, o host escolhe quantos rounds a partida terá (1 a 10) e a duração de cada um (1 a 5 min).
-  Um round acaba quando o tempo esgota ou quando sobra só um vivo. A zona fecha no ritmo da duração escolhida. Cada round
-  começa com todo mundo vivo, e quem entrou no meio joga a partir do round seguinte. Entre os rounds há 8 s de placar.
-- **Pontuação = soma dos abates de todos os rounds.** Quem somar mais vence.
-- **Desempate:** se houver empate em 1º lugar no fim, acontece um round extra (até 1 min) só com os empatados. Os outros
-  assistem. Vence quem fizer mais abates nele; se ninguém matar, vence quem sobreviver. Se continuar empatado, há outro
-  desempate (no máximo 3; depois disso, decide a colocação média nos rounds).
-- O telão mostra o round, o cronômetro e o placar ao vivo (total · neste round). No celular aparecem os abates no round,
-  o total e a sua posição. O host pode **encerrar a partida** antes da hora; o round em andamento conta.
+- Melee sword combat: a strike hits everyone in a 120° arc in front of where the character is facing
+  (short range) and **kills in a single hit**. Walls and obstacles block the strike.
+- **Sword clash:** if two players facing each other strike at almost the same time, the swords cross
+  ("CLANG!"): nobody loses health and both are knocked back, with a short pause before the next strike.
+- There is no healing. Health (100) only drops outside the zone or in lava; the sword takes you down in one hit.
+- The purple zone closes in 5 phases. The dashed white circle shows where it will close. Anyone outside takes
+  increasing damage.
+- Eliminated players spectate. Anyone who joins mid-match plays in the next one.
+- **Rounds:** before starting, the host chooses how many rounds the match has (1 to 10) and the length of each one
+  (1 to 5 min). A round ends when time runs out or when only one player is left alive. The zone closes at the pace of
+  the chosen length. Each round starts with everyone alive, and anyone who joined mid-match plays from the next round.
+  There is an 8 s scoreboard between rounds.
+- **Score = total kills across all rounds.** Whoever has the most wins.
+- **Tiebreaker:** if there is a tie for 1st place at the end, an extra round (up to 1 min) is played with only the tied
+  players. The others spectate. Whoever gets the most kills in it wins; if nobody gets a kill, whoever survives wins. If
+  it is still tied, there is another tiebreaker (3 at most; after that, the average placement across rounds decides).
+- The big screen shows the round, the timer and the live scoreboard (total · this round). The phone shows kills this
+  round, the total and your position. The host can **end the match** early; the round in progress counts.
 
-## Ajustes rápidos (topo do `server.js`)
+## Quick tweaks (top of `server.js`)
 
-`MAP`, `SPEED`, `P_R` (tamanho do jogador), `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = um golpe mata), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (tempo e dano da zona), `MAX_PLAYERS`.
-A geração de cada mapa fica no objeto `GEN` do `server.js`, e o visual (cores, decoração, obstáculos) fica em `THEMES`/`OBST` no `common.js`.
+`MAP`, `SPEED`, `P_R` (player size), `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
+Each map's generation lives in the `GEN` object in `server.js`, and the visuals (colors, decoration, obstacles) live in `THEMES`/`OBST` in `common.js`.
 
-## Estrutura
+## Structure
 
 ```
-server.js          servidor (Express + Socket.IO + geração do QR Code)
-public/index.html  tela do host (QR, jogadores, mapa inteiro)
+server.js          server (Express + Socket.IO + QR code generation)
+public/index.html  host screen (QR, players, full map)
 public/host.js
-public/play.html   tela do jogador (celular)
-public/play.js     editor de personagem, joysticks, câmera, HUD, minimapa
-public/common.js   bonecos em pixel art, mapas temáticos e desenho do mundo (host e jogador)
+public/play.html   player screen (phone)
+public/play.js     character editor, joysticks, camera, HUD, minimap
+public/common.js   pixel-art characters, themed maps and world rendering (host and player)
 ```

@@ -9,7 +9,7 @@
   fetch('/join-url').then((r) => r.json()).then((d) => { $('url').textContent = d.url; }).catch(() => {});
 
   // ---------- seleção de mapa ----------
-  const MAPS = [['aleatorio', '🎲', 'Aleatório'], ...Object.entries(BR.THEMES).map(([id, t]) => [id, t.icon, t.name])];
+  const MAPS = [['aleatorio', '🎲', 'Random'], ...Object.entries(BR.THEMES).map(([id, t]) => [id, t.icon, t.name])];
   $('maps').innerHTML = MAPS.map(([id, icon, name]) => `<button data-m="${id}">${icon} ${name}</button>`).join('');
   $('maps').addEventListener('click', (e) => {
     const b = e.target.closest('[data-m]');
@@ -23,14 +23,14 @@
   socket.on('host-ok', () => { isHost = true; });
   socket.on('host-denied', () => { isHost = false; $('status').textContent = 'Modo espectador (chave inválida)'; });
   socket.on('map', () => { ended = null; markMap(); });
-  const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} abate(s)</li>`).join('') + '</ol>';
+  const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} kill(s)</li>`).join('') + '</ol>';
   socket.on('round-end', (d) => {
     roundInfo = d;
-    $('rank').innerHTML = list(d.tie ? `Empate! Desempate: ${d.tie.map((t) => esc(t.name)).join(' × ')}` : `Placar após o round ${d.round}/${d.rounds} (soma)`, d.totals);
+    $('rank').innerHTML = list(d.tie ? `Tie! Tiebreaker: ${d.tie.map((t) => esc(t.name)).join(' × ')}` : `Standings after round ${d.round}/${d.rounds} (total)`, d.totals);
   });
   socket.on('ended', (d) => {
     ended = d;
-    $('rank').innerHTML = list(`🏆 ${esc(d.winner || 'Ninguém')} venceu com ${d.wk} abate(s) — soma de ${d.rounds} round(s)${d.tiebreaks ? ' + desempate' : ''}`, d.ranking);
+    $('rank').innerHTML = list(`🏆 ${esc(d.winner || 'Nobody')} won with ${d.wk} kill(s) — total over ${d.rounds} round(s)${d.tiebreaks ? ' + tiebreaker' : ''}`, d.ranking);
   });
   socket.on('roster', (r) => {
     $('count').textContent = r.length;
@@ -62,13 +62,13 @@
     $('rounds').disabled = $('dur').disabled = !isHost || busy;
     $('stop').style.display = isHost && busy ? 'block' : 'none';
     for (const b of $('maps').children) b.disabled = !isHost || busy;
-    $('start').textContent = s.st === 'ended' ? 'Nova partida' : 'Iniciar partida';
+    $('start').textContent = s.st === 'ended' ? 'New match' : 'Start match';
     $('status').textContent =
-      s.st === 'lobby' ? (n < 2 ? 'Escaneie o QR Code para entrar (mín. 2)' : 'Pronto para começar!') :
-      s.st === 'countdown' ? `Começando em ${s.cd}…` :
-      s.st === 'playing' ? `Em jogo — ${s.al} vivos` :
-      s.st === 'intermission' ? `Intervalo — próximo round em ${s.im}s` : 'Partida encerrada';
-    if (s.rd && s.rd[2] && s.st === 'playing') $('status').textContent = `Desempate — ${s.al} vivos`;
+      s.st === 'lobby' ? (n < 2 ? 'Scan the QR code to join (min. 2)' : 'Ready to start!') :
+      s.st === 'countdown' ? `Starting in ${s.cd}…` :
+      s.st === 'playing' ? `In game — ${s.al} alive` :
+      s.st === 'intermission' ? `Break — next round in ${s.im}s` : 'Match over';
+    if (s.rd && s.rd[2] && s.st === 'playing') $('status').textContent = `Tiebreaker — ${s.al} alive`;
   }
 
   const cv = $('cv'), ctx = cv.getContext('2d');
@@ -96,15 +96,15 @@
       if (s.rd) {
         ctx.fillStyle = s.st === 'playing' && s.tl <= 10 ? '#ff6b6b' : '#f1c40f';
         ctx.font = 'bold 20px system-ui, sans-serif';
-        ctx.fillText(`${s.rd[2] ? '⚔️ DESEMPATE' : `Round ${s.rd[0]}/${s.rd[1]}`}  ⏱ ${fmt(s.tl)}`, 20, y);
+        ctx.fillText(`${s.rd[2] ? '⚔️ TIEBREAKER' : `Round ${s.rd[0]}/${s.rd[1]}`}  ⏱ ${fmt(s.tl)}`, 20, y);
         y += 24;
       }
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 18px system-ui, sans-serif';
-      ctx.fillText(`Vivos: ${s.al}`, 20, y);
+      ctx.fillText(`Alive: ${s.al}`, 20, y);
       ctx.font = '15px system-ui, sans-serif';
       ctx.fillText(BR.zoneText(), 20, y + 22);
-      if (theme) ctx.fillText(`Mapa: ${theme.icon} ${theme.name}`, 20, y + 45);
+      if (theme) ctx.fillText(`Map: ${theme.icon} ${theme.name}`, 20, y + 45);
       BR.drawFeed(ctx, s.f, w - 10, 10, 24, 'bold 15px system-ui, sans-serif');
       // placar ao vivo: soma de abates de todos os rounds (+ abates neste round)
       if (s.st === 'playing' || s.st === 'countdown') {
@@ -115,7 +115,7 @@
         ctx.fillRect(10, y0, 250, 50 + top.length * 24);
         ctx.fillStyle = '#f1c40f';
         ctx.font = 'bold 16px system-ui, sans-serif';
-        ctx.fillText('⚔️ Abates (total · round)', 20, y0 + 22);
+        ctx.fillText('⚔️ Kills (total · round)', 20, y0 + 22);
         ctx.font = 'bold 15px system-ui, sans-serif';
         top.forEach((p, i) => {
           const info = W.roster.get(p.n) || { name: '?', color: '#fff' };
@@ -130,13 +130,13 @@
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, h / 2 - 70, w, 140);
         ctx.fillStyle = '#fff'; ctx.font = 'bold 56px system-ui, sans-serif';
         ctx.fillText(String(s.cd), w / 2, h / 2 + 5);
-        if (s.rd) { ctx.font = 'bold 22px system-ui, sans-serif'; ctx.fillText(`${s.rd[2] ? '⚔️ Round de desempate' : `Round ${s.rd[0]} de ${s.rd[1]}`} · ${fmt(s.tl)}`, w / 2, h / 2 + 45); }
+        if (s.rd) { ctx.font = 'bold 22px system-ui, sans-serif'; ctx.fillText(`${s.rd[2] ? '⚔️ Tiebreaker round' : `Round ${s.rd[0]} of ${s.rd[1]}`} · ${fmt(s.tl)}`, w / 2, h / 2 + 45); }
       } else if (s.st === 'intermission' && roundInfo) {
-        if (roundInfo.tie) board(ctx, w, h, roundInfo.wasTie ? 'Empate de novo!' : `Empate no 1º lugar com ${roundInfo.tie[0].kills} abate${roundInfo.tie[0].kills === 1 ? '' : 's'}!`,
-          `Round de desempate: ${roundInfo.tie.map((t) => t.name).join(' × ')} · começa em ${s.im}s`, roundInfo.totals);
-        else board(ctx, w, h, `Fim do round ${roundInfo.round}/${roundInfo.rounds}`, `Soma de abates até agora · próximo round em ${s.im}s`, roundInfo.totals);
+        if (roundInfo.tie) board(ctx, w, h, roundInfo.wasTie ? 'Tied again!' : `Tie for 1st place with ${roundInfo.tie[0].kills} kill${roundInfo.tie[0].kills === 1 ? '' : 's'}!`,
+          `Tiebreaker round: ${roundInfo.tie.map((t) => t.name).join(' × ')} · starts in ${s.im}s`, roundInfo.totals);
+        else board(ctx, w, h, `End of round ${roundInfo.round}/${roundInfo.rounds}`, `Total kills so far · next round in ${s.im}s`, roundInfo.totals);
       } else if (s.st === 'ended' && ended) {
-        board(ctx, w, h, `🏆 ${ended.winner || 'Ninguém'} — ${ended.wk} abates`, `Vencedor pela soma de abates em ${ended.rounds} round(s)${ended.tiebreaks ? ` + ${ended.tiebreaks} desempate(s)` : ''}`, ended.ranking);
+        board(ctx, w, h, `🏆 ${ended.winner || 'Nobody'} — ${ended.wk} kills`, `Winner by total kills over ${ended.rounds} round(s)${ended.tiebreaks ? ` + ${ended.tiebreaks} tiebreaker(s)` : ''}`, ended.ranking);
       }
       updatePanel(s);
     }

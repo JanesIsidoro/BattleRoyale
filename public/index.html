@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,13 +72,13 @@
     <div id="stage"><canvas id="cv"></canvas></div>
     <div id="side">
       <div id="qrbox">
-        <div id="hint">📱 Aponte a câmera do celular para entrar</div>
-        <div id="qr"><img src="/qr.svg" alt="QR Code para entrar"></div>
+        <div id="hint">📱 Point your phone camera here to join</div>
+        <div id="qr"><img src="/qr.svg" alt="QR code to join"></div>
         <div id="url"></div>
       </div>
       <div id="ctrl">
       <h1>⚔️ Battle Royale</h1>
-      <div id="status">Conectando…</div>
+      <div id="status">Connecting…</div>
       <div id="rank"></div>
       <div id="cfg">
         <label>Rounds
@@ -87,20 +87,20 @@
             <option value="4">4 rounds</option><option value="5">5 rounds</option><option value="7">7 rounds</option><option value="10">10 rounds</option>
           </select>
         </label>
-        <label>Duração de cada round
+        <label>Round length
           <select id="dur">
             <option value="60">1 min</option><option value="90">1 min 30</option><option value="120" selected>2 min</option>
             <option value="180">3 min</option><option value="300">5 min</option>
           </select>
         </label>
       </div>
-      <button id="start" disabled>Iniciar partida</button>
-      <button id="stop">Encerrar partida agora</button>
-      <div><b>Mapa</b></div>
+      <button id="start" disabled>Start match</button>
+      <button id="stop">End match now</button>
+      <div><b>Map</b></div>
       <div id="maps"></div>
       </div>
       <div id="players">
-        <b>Jogadores (<span id="count">0</span>)</b>
+        <b>Players (<span id="count">0</span>)</b>
         <div id="list"></div>
       </div>
     </div>

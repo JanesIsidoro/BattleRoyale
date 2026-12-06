@@ -60,18 +60,18 @@ window.BR = (() => {
   const SKINS = ['#ffdbc1', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a21'];
   const HAIR_C = ['#1e1a1a', '#4a2c17', '#7b4a24', '#d8b25c', '#c4562a', '#d9d9d9', '#3e6fd8', '#e86fae', '#3fae5a'];
   const LOOK = {
-    skin: { label: 'Pele', colors: SKINS },
-    hair: { label: 'Cabelo', items: ['Careca', 'Curto', 'Longo', 'Moicano', 'Black power', 'Rabo de cavalo', 'Franja'], color: 'hairC' },
+    skin: { label: 'Skin', colors: SKINS },
+    hair: { label: 'Hair', items: ['Bald', 'Short', 'Long', 'Mohawk', 'Afro', 'Ponytail', 'Bangs'], color: 'hairC' },
     hairC: { colors: HAIR_C },
-    hat: { label: 'Chapéu', items: ['Nenhum', 'Bandana', 'Boné', 'Cowboy', 'Gorro', 'Capacete', 'Coroa', 'Cartola', 'Fones', 'Viking'], color: 'hatC' },
+    hat: { label: 'Hat', items: ['None', 'Bandana', 'Cap', 'Cowboy', 'Beanie', 'Helmet', 'Crown', 'Top hat', 'Headphones', 'Viking'], color: 'hatC' },
     hatC: { colors: PALETTE },
-    shirt: { label: 'Camisa', items: ['Camiseta', 'Regata', 'Jaqueta', 'Listrada', 'Moletom'], color: 'shirtC' },
+    shirt: { label: 'Shirt', items: ['T-shirt', 'Tank top', 'Jacket', 'Striped', 'Hoodie'], color: 'shirtC' },
     shirtC: { colors: PALETTE },
-    pants: { label: 'Calça', items: ['Calça', 'Bermuda', 'Camuflada', 'Saia'], color: 'pantsC' },
+    pants: { label: 'Pants', items: ['Pants', 'Shorts', 'Camo', 'Skirt'], color: 'pantsC' },
     pantsC: { colors: PALETTE },
-    shoes: { label: 'Calçado', items: ['Tênis branco', 'Tênis preto', 'Bota', 'Tênis vermelho', 'Chinelo'] },
-    acc: { label: 'Rosto', items: ['Nada', 'Óculos escuros', 'Óculos', 'Máscara ninja', 'Tapa-olho', 'Bigode', 'Cachecol', 'Pintura de guerra'] },
-    back: { label: 'Costas', items: ['Nada', 'Mochila', 'Capa'] },
+    shoes: { label: 'Shoes', items: ['White sneakers', 'Black sneakers', 'Boots', 'Red sneakers', 'Flip-flops'] },
+    acc: { label: 'Face', items: ['None', 'Sunglasses', 'Glasses', 'Ninja mask', 'Eye patch', 'Mustache', 'Scarf', 'War paint'] },
+    back: { label: 'Back', items: ['None', 'Backpack', 'Cape'] },
   };
   const LOOK_KEYS = Object.keys(LOOK);
   const optCount = (k) => (LOOK[k].items || LOOK[k].colors).length;
@@ -417,15 +417,15 @@ window.BR = (() => {
   // Mapas temáticos
   // ======================================================================
   const THEMES = {
-    floresta: { name: 'Floresta', icon: '🌲', tip: 'Lagos deixam você mais lento', out: '#16261a',
+    floresta: { name: 'Forest', icon: '🌲', tip: 'Lakes slow you down', out: '#16261a',
       ground: ['#3f7a3a', '#47843f', '#376d33'], speck: '#5a9a4a', patch: '#6b5a3a', patchT: 0.74, shore: '#b8a26a' },
-    deserto: { name: 'Deserto', icon: '🏜️', tip: 'Use as rochas e os cactos como cobertura', out: '#3a2a16',
+    deserto: { name: 'Desert', icon: '🏜️', tip: 'Use rocks and cacti as cover', out: '#3a2a16',
       ground: ['#dbb978', '#d4b06f', '#e2c286'], speck: '#c49c5a', patch: '#cba468', patchT: 0.66, shore: '#8fa04a' },
-    neve: { name: 'Neve', icon: '❄️', tip: 'Esconda-se entre os pinheiros', out: '#28323e',
+    neve: { name: 'Snow', icon: '❄️', tip: 'Hide among the pine trees', out: '#28323e',
       ground: ['#e9eff6', '#e1e9f2', '#f3f7fb'], speck: '#c9d6e3', patch: '#d5e1ec', patchT: 0.66, shore: '#ffffff' },
-    cidade: { name: 'Cidade', icon: '🏙️', tip: 'Use os becos para emboscar', out: '#1b1c20',
+    cidade: { name: 'City', icon: '🏙️', tip: 'Use the alleys for ambushes', out: '#1b1c20',
       ground: ['#45474e', '#41434a', '#4a4c53'], speck: '#55575e', patch: '#3b3d43', patchT: 0.72, shore: '#9a9aa2' },
-    vulcao: { name: 'Vulcão', icon: '🌋', tip: 'Cuidado: a lava causa dano!', out: '#140c0a',
+    vulcao: { name: 'Volcano', icon: '🌋', tip: 'Careful: lava hurts!', out: '#140c0a',
       ground: ['#3b302c', '#352a27', '#43372f'], speck: '#2a201d', patch: '#5a2a1a', patchT: 0.76, shore: '#1c1412' },
   };
 
@@ -892,8 +892,8 @@ window.BR = (() => {
   function zoneText() {
     const z = world.snap && world.snap.z;
     if (!z) return '';
-    if (!z[8]) return 'Zona final';
-    return z[7] ? `Zona fechando: ${z[6]}s` : `Zona fecha em ${z[6]}s`;
+    if (!z[8]) return 'Final zone';
+    return z[7] ? `Zone closing: ${z[6]}s` : `Zone closes in ${z[6]}s`;
   }
 
   return { world, attach, smooth, player, draw, drawFeed, zoneText, drawChar, avatar, normLook, randomLook, LOOK, THEMES, PX };

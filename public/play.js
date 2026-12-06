@@ -102,7 +102,7 @@
   function openEditor() {
     editing = true;
     joinEl.classList.add('edit');
-    goEl.textContent = 'SALVAR';
+    goEl.textContent = 'SAVE';
     joinEl.style.display = 'flex';
     renderPanel();
   }
@@ -115,7 +115,7 @@
       joinEl.style.display = 'none';
       return;
     }
-    myName = nameEl.value.trim().slice(0, 14) || 'Jogador';
+    myName = nameEl.value.trim().slice(0, 14) || 'Player';
     try { localStorage.setItem('br-name', myName); } catch (e) {}
     socket.emit('join', { name: myName, look });
     // tela cheia + paisagem (ignorado onde não houver suporte, ex.: iPhone)
@@ -124,7 +124,7 @@
     if (fs) Promise.resolve(fs.call(el)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
   };
   socket.on('welcome', (d) => { myN = d.n; BR.world.me = d.n; if (d.name) myName = d.name; joinEl.style.display = 'none'; });
-  socket.on('full', () => { msgEl.textContent = 'Sala cheia. Aguarde a próxima partida.'; });
+  socket.on('full', () => { msgEl.textContent = 'Room is full. Wait for the next match.'; });
   socket.on('connect', () => { if (myName && myN !== null) socket.emit('join', { name: myName, look }); }); // reconexão
   socket.on('map', () => { deadInfo = null; endInfo = null; });
   socket.on('round-end', (d) => { roundInfo = d; });
@@ -252,7 +252,7 @@
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
       const rank = 1 + s.p.filter((p) => p.tot > me.tot).length;
-      ctx.fillText(`⚔️ ${me.kills} no round   Σ ${me.tot} no total   🏅 #${rank}`, W / 2, H - 17);
+      ctx.fillText(`⚔️ ${me.kills} this round   Σ ${me.tot} total   🏅 #${rank}`, W / 2, H - 17);
     }
 
     // topo: round, tempo, vivos, zona
@@ -262,7 +262,7 @@
     ctx.fillRect(W / 2 - 140, 6, 280, 46);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 15px system-ui, sans-serif';
-    const head = rd ? `${rd[2] ? '⚔️ DESEMPATE' : `Round ${rd[0]}/${rd[1]}`}  ·  ⏱ ${fmt(s.tl)}  ·  Vivos: ${s.al}` : `Vivos: ${s.al}  ·  ${theme ? theme.icon + ' ' + theme.name : ''}`;
+    const head = rd ? `${rd[2] ? '⚔️ TIEBREAKER' : `Round ${rd[0]}/${rd[1]}`}  ·  ⏱ ${fmt(s.tl)}  ·  Alive: ${s.al}` : `Alive: ${s.al}  ·  ${theme ? theme.icon + ' ' + theme.name : ''}`;
     ctx.fillStyle = s.st === 'playing' && s.tl <= 10 ? '#ff6b6b' : '#fff';
     ctx.fillText(head, W / 2, 25);
     ctx.fillStyle = '#fff';
@@ -274,8 +274,8 @@
     drawMinimap(me);
 
     // telas de estado
-    const mapLine = theme ? `Mapa: ${theme.icon} ${theme.name} — ${theme.tip}` : '';
-    const roundTxt = rd ? (rd[2] ? '⚔️ Round de desempate!' : `Round ${rd[0]} de ${rd[1]}`) : '';
+    const mapLine = theme ? `Map: ${theme.icon} ${theme.name} — ${theme.tip}` : '';
+    const roundTxt = rd ? (rd[2] ? '⚔️ Tiebreaker round!' : `Round ${rd[0]} of ${rd[1]}`) : '';
     const lastRound = rd && rd[0] >= rd[1];
     if (s.st === 'intermission' && roundInfo) {
       const pos = roundInfo.totals.findIndex((r) => r.n === myN);
@@ -283,27 +283,27 @@
       if (roundInfo.tie) {
         const names = roundInfo.tie.map((t) => t.name).join(' × ');
         const inTie = roundInfo.tie.some((t) => t.n === myN);
-        board(roundInfo.wasTie ? 'Empate de novo!' : `Empate no 1º lugar com ${roundInfo.tie[0].kills} abate${roundInfo.tie[0].kills === 1 ? '' : 's'}!`,
-          `${inTie ? 'Você está no desempate! ' : ''}Desempate: ${names} · começa em ${s.im}s`, roundInfo.totals);
+        board(roundInfo.wasTie ? 'Tied again!' : `Tie for 1st place with ${roundInfo.tie[0].kills} kill${roundInfo.tie[0].kills === 1 ? '' : 's'}!`,
+          `${inTie ? 'You are in the tiebreaker! ' : ''}Tiebreaker: ${names} · starts in ${s.im}s`, roundInfo.totals);
       } else {
-        board(`Fim do round ${roundInfo.round}/${roundInfo.rounds}`,
-          `Você: ${mine} abate${mine === 1 ? '' : 's'} no total${pos >= 0 ? ` (${pos + 1}º)` : ''} · próximo round em ${s.im}s`,
+        board(`End of round ${roundInfo.round}/${roundInfo.rounds}`,
+          `You: ${mine} kill${mine === 1 ? '' : 's'} total${pos >= 0 ? ` (#${pos + 1})` : ''} · next round in ${s.im}s`,
           roundInfo.totals);
       }
     } else if (s.st === 'ended' && endInfo) {
       const won = endInfo.wn != null && endInfo.wn === myN;
       const pos = endInfo.ranking.findIndex((r) => r.n === myN);
       const mine = pos >= 0 ? endInfo.ranking[pos].kills : myRow ? myRow.tot : 0;
-      board(won ? `🏆 VITÓRIA! ${endInfo.wk} abates no total` : `🏆 ${endInfo.winner || 'Ninguém'} venceu com ${endInfo.wk} abates`,
-        `${endInfo.tiebreaks ? 'Decidido no desempate · ' : ''}Você: ${mine} abate${mine === 1 ? '' : 's'}${pos >= 0 ? ` · ${pos + 1}º lugar` : ''} · aguardando o host`, endInfo.ranking);
+      board(won ? `🏆 VICTORY! ${endInfo.wk} kills total` : `🏆 ${endInfo.winner || 'Nobody'} won with ${endInfo.wk} kills`,
+        `${endInfo.tiebreaks ? 'Decided by tiebreaker · ' : ''}You: ${mine} kill${mine === 1 ? '' : 's'}${pos >= 0 ? ` · #${pos + 1}` : ''} · waiting for the host`, endInfo.ranking);
     } else if (s.st === 'lobby' || (!inMatch && s.st !== 'ended')) {
       const tieOn = rd && rd[2];
-      banner(s.st === 'lobby' ? 'Aguardando o host iniciar…' : tieOn ? '⚔️ Desempate em andamento' : 'Partida em andamento',
-        s.st === 'lobby' ? `${w.roster.size} jogador(es) na sala · ${mapLine}` : tieOn ? 'Assistindo à disputa pelo 1º lugar' : 'Você entra no próximo round', tieOn);
+      banner(s.st === 'lobby' ? 'Waiting for the host to start…' : tieOn ? '⚔️ Tiebreaker in progress' : 'Match in progress',
+        s.st === 'lobby' ? `${w.roster.size} player(s) in the room · ${mapLine}` : tieOn ? 'Watching the fight for 1st place' : 'You join next round', tieOn);
     } else if (s.st === 'countdown') {
-      banner(String(s.cd), `${roundTxt}${roundTxt ? ' · ' : ''}${mapLine || 'Prepare-se!'}`);
+      banner(String(s.cd), `${roundTxt}${roundTxt ? ' · ' : ''}${mapLine || 'Get ready!'}`);
     } else if (deadInfo && s.st === 'playing') {
-      banner(`Eliminado por ${deadInfo.by}`, `${rd && rd[2] ? 'Desempate' : lastRound ? 'Último round' : 'Volte no próximo round'} — assistindo${watching ? ' ' + watching.name : ''}…`, true);
+      banner(`Eliminated by ${deadInfo.by}`, `${rd && rd[2] ? 'Tiebreaker' : lastRound ? 'Last round' : 'Back next round'} — watching${watching ? ' ' + watching.name : ''}…`, true);
     }
   }
 
@@ -323,7 +323,7 @@
     ctx.font = 'bold 15px system-ui, sans-serif';
     list.forEach((r, i) => {
       ctx.fillStyle = r.n === myN ? '#f1c40f' : r.color || '#fff';
-      ctx.fillText(`${i + 1}. ${r.name} — ${r.kills} abate${r.kills === 1 ? '' : 's'}`, W / 2, y + 84 + i * 22);
+      ctx.fillText(`${i + 1}. ${r.name} — ${r.kills} kill${r.kills === 1 ? '' : 's'}`, W / 2, y + 84 + i * 22);
     });
   }
 
