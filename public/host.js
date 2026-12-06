@@ -38,6 +38,16 @@
   socket.on('host-replaced', () => { isHost = false; $('status').textContent = 'This session was opened in another tab'; });
   socket.on('server-full', () => { $('status').textContent = 'Server is full. Try again in a few minutes.'; });
   socket.on('map', () => { ended = null; markMap(); });
+
+  // ---------- sons ----------
+  // O telão mostra o mapa inteiro: todos os golpes tocam (com limite por segundo) e o pan segue a posição x.
+  SFX.bindButton($('snd'));
+  let swingSlot = 0;
+  BR.world.onSfx = (type, x) => {
+    const pan = (x / BR.world.MAP - 0.5) * 1.4, now = performance.now();
+    if (type === 'clash') SFX.clash(0.9, pan);
+    else if (now - swingSlot > 70) { swingSlot = now; SFX.swing(0.45, pan); }
+  };
   const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} kill(s)</li>`).join('') + '</ol>';
   socket.on('round-end', (d) => {
     roundInfo = d;

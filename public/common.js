@@ -658,6 +658,7 @@ window.BR = (() => {
     disp: new Map(),   // n -> posição suavizada {x, y, a, mv}
     fx: new Map(),     // n -> {swing, hit} momentos do último golpe / dano
     sparks: [],        // choques de espada {x, y, t}
+    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash')
   };
 
   function attach(socket) {
@@ -682,12 +683,18 @@ window.BR = (() => {
           if (!o) continue;
           const f = world.fx.get(p.n) || {};
           // o próprio golpe já foi animado na hora do toque (swingLocal); ignora o eco do servidor
-          if (p.sw !== o.sw && !(p.n === world.me && f.local && now - f.local < 350)) f.swing = now;
+          if (p.sw !== o.sw && !(p.n === world.me && f.local && now - f.local < 350)) {
+            f.swing = now;
+            if (world.onSfx) world.onSfx('swing', p.x, p.y, p.n);
+          }
           if (p.hp < o.hp) f.hit = now;
           world.fx.set(p.n, f);
         }
       }
-      for (const [x, y] of s.c || []) world.sparks.push({ x, y, t: now });
+      for (const [x, y] of s.c || []) {
+        world.sparks.push({ x, y, t: now });
+        if (world.onSfx) world.onSfx('clash', x, y);
+      }
       world.snap = snap;
       world.snapAt = now;
     });

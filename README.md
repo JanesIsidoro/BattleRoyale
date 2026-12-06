@@ -86,6 +86,15 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
 - The big screen shows the round, the timer and the live scoreboard (total · this round). The phone shows kills this
   round, the total and your position. The host can **end the match** early; the round in progress counts.
 
+## Sound
+
+- All audio is synthesized in the browser with the Web Audio API (no audio files): a whoosh when a sword cuts the
+  air, a metallic clang when swords clash, and a looping background track (drums, bass and arpeggio in A minor).
+- The big screen plays every strike and clash, panned left/right by position. The phone plays your own strike
+  instantly, and other players' strikes and clashes quieter the farther they are from your camera.
+- Browsers only allow audio after a tap/click, so sound starts on the first interaction. The 🔊 button cycles
+  **sound + music → effects only → off** (remembered per device). Audio pauses when the tab is in the background.
+
 ## Quick tweaks (top of `server.js`)
 
 `MAP`, `SPEED`, `P_R` (player size), `MAX_ROOMS`, `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
@@ -100,4 +109,5 @@ public/host.js
 public/play.html   player screen (phone)
 public/play.js     character editor, joysticks, camera, HUD, minimap
 public/common.js   pixel-art characters, themed maps and world rendering (host and player)
+public/sound.js    synthesized sound effects and background music (Web Audio)
 ```

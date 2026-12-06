@@ -46,6 +46,7 @@
     .swc.on { outline: 3px solid #f1c40f; outline-offset: 1px; }
     @media (orientation: portrait), (max-width: 520px) { #editor { flex-direction: column; align-items: center; } #pvbox { flex-direction: row; } }
 
+    #snd { position: fixed; left: 8px; top: 126px; z-index: 4; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(0,0,0,.55); color: #fff; }
     #edit { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 4; display: none;
       font-size: 15px; font-weight: 700; padding: 9px 16px; border-radius: 12px; border: 0; background: #f1c40f; color: #222; }
   </style>
@@ -53,6 +54,7 @@
 <body>
   <canvas id="cv"></canvas>
   <button id="edit">👕 Customize</button>
+  <button id="snd"></button>
   <div id="join">
     <div id="inner">
       <h1>⚔️ BATTLE ROYALE</h1>
@@ -79,6 +81,7 @@
   </div>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/common.js"></script>
+  <script src="/sound.js"></script>
   <script src="/play.js"></script>
 </body>
 </html>

@@ -153,6 +153,19 @@
   socket.on('dead', (d) => { deadInfo = d; navigator.vibrate && navigator.vibrate(300); });
   socket.on('ended', (d) => { endInfo = d; });
 
+  // ---------- sons ----------
+  // Golpes e choques de outros jogadores soam mais baixo quanto mais longe da câmera (e no lado certo).
+  SFX.bindButton($('snd'));
+  SFX.setMusicVolume(0.35); // no celular a música fica mais baixa que no telão
+  const ear = { x: 0, y: 0 };
+  BR.world.onSfx = (type, x, y, n) => {
+    if (type === 'swing' && n === myN) return; // o próprio golpe já tocou na hora do toque
+    const dx = x - ear.x, dy = y - ear.y, vol = Math.max(0, 1 - Math.hypot(dx, dy) / 650);
+    const pan = Math.max(-1, Math.min(1, dx / 400));
+    if (type === 'clash') SFX.clash(Math.min(1, vol * 1.2), pan);
+    else SFX.swing(vol * 0.7, pan);
+  };
+
   // ---------- Controles: joystick de movimento (esquerda) + botão de golpe (direita) ----------
   // O personagem fica virado para onde anda; o golpe sai para esse lado.
   const STICK_R = 60;
@@ -176,6 +189,7 @@
       const f = w.fx.get(myN) || {};
       f.swing = now; f.local = now;
       w.fx.set(myN, f);
+      SFX.swing(1, 0);
     }
   }
 
@@ -245,6 +259,7 @@
       if (alive) { cam = BR.player(alive.n); watching = w.roster.get(alive.n); }
     }
     const cx = cam ? cam.x : w.MAP / 2, cy = cam ? cam.y : w.MAP / 2;
+    ear.x = cx; ear.y = cy;
     const sc = (Math.min(W, H) / 500) * DPR; // câmera mais próxima: mapa e bonecos maiores
     BR.draw(ctx, cv.width, cv.height, cx, cy, sc, { me: myN, dpr: DPR });
 

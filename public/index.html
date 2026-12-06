@@ -20,6 +20,7 @@
     #url { font-size: 13px; word-break: break-all; opacity: .8; text-align: center; }
     #status { font-size: 18px; font-weight: 700; text-align: center; }
     button { font-size: 18px; font-weight: 700; padding: 12px; border-radius: 10px; border: 0; background: #f1c40f; color: #222; cursor: pointer; }
+    #snd { background: #2c4a2e; color: #fff; font-size: 15px; padding: 8px; }
     button:disabled { opacity: .4; cursor: default; }
     #list { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { display: flex; align-items: center; gap: 4px; padding: 2px 10px 2px 4px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #111; }
@@ -101,6 +102,7 @@
       </div>
       <button id="start" disabled>Start match</button>
       <button id="stop">End match now</button>
+      <button id="snd"></button>
       <div><b>Map</b></div>
       <div id="maps"></div>
       </div>
@@ -112,6 +114,7 @@
   </div>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/common.js"></script>
+  <script src="/sound.js"></script>
   <script src="/host.js"></script>
 </body>
 </html>
