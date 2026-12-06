@@ -3,6 +3,7 @@
 //   SFX.clash(vol, pan)  — espadas se cruzando (clang metálico)
 //   SFX.death(vol, pan)  — jogador eliminado (golpe surdo + tom descendo)
 //   SFX.victory(vol)     — fanfarra quando alguém vence a partida
+//   SFX.tick(sec) / SFX.go() — contagem regressiva antes do round e a largada
 //   música de fundo em loop (tambores + baixo + arpejo, em Lá menor)
 // O navegador só libera áudio depois de um toque/clique: o primeiro gesto destrava tudo.
 window.SFX = (() => {
@@ -184,6 +185,37 @@ window.SFX = (() => {
     }
   }
 
+  // ---------- contagem regressiva ----------
+  // bipe curto a cada segundo (os 3 últimos mais fortes, com tambor); na largada, acorde agudo + prato
+  function beep(freq, t, dur, amp, dst) {
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    f.type = 'lowpass'; f.frequency.value = 3000;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.005);
+    g.gain.setValueAtTime(amp, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f).connect(g).connect(dst);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function tick(sec) {
+    if (!ready()) return;
+    const t = ctx.currentTime, final = sec <= 3, dst = out(final ? 0.6 : 0.35, 0);
+    beep(final ? 784 : 659, t, 0.14, 0.3, dst);
+    if (final) timpani(t, 0.5, dst);
+  }
+  function go() {
+    if (!ready()) return;
+    const t = ctx.currentTime, dst = out(0.6, 0);
+    for (const n of [76, 81, 85, 88]) beep(440 * Math.pow(2, (n - 69) / 12), t, 0.55, 0.12, dst); // Lá maior agudo
+    timpani(t, 0.8, dst);
+    const hp = ctx.createBiquadFilter(), cg = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 4500;
+    cg.gain.setValueAtTime(0.5, t);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    noise(t, 0.9).connect(hp).connect(cg).connect(dst);
+  }
+
   // ---------- vitória: fanfarra de metais em Lá maior + tímpanos ----------
   function brass(freq, t, dur, amp, dst) {
     // duas serras levemente desafinadas + filtro que "abre" no ataque soam como metal
@@ -314,5 +346,5 @@ window.SFX = (() => {
     timer = setInterval(schedule, 40);
   }
 
-  return { swing, clash, death, victory, toggle, bindButton, setMusicVolume, unlock };
+  return { swing, clash, death, victory, tick, go, toggle, bindButton, setMusicVolume, unlock };
 })();

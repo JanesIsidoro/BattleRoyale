@@ -89,7 +89,8 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
 ## Sound
 
 - All audio is synthesized in the browser with the Web Audio API (no audio files): a whoosh when a sword cuts the
-  air, a metallic clang when swords clash, a thud and falling tone when a player is eliminated, a brass fanfare when someone wins the match, and a looping background track (drums, bass and arpeggio in A minor).
+  air, a metallic clang when swords clash, a thud and falling tone when a player is eliminated, a countdown beep each second before a round starts (with a "go" chord when it begins), a brass fanfare when
+  someone wins the match, and a looping background track (drums, bass and arpeggio in A minor).
 - The big screen plays every strike and clash, panned left/right by position. The phone plays your own strike
   instantly and your own death at full volume, and other players' strikes, clashes and deaths quieter the farther they are from your camera.
 - Browsers only allow audio after a tap/click, so sound starts on the first interaction. The 🔊 button cycles

@@ -162,6 +162,8 @@
   SFX.setMusicVolume(0.35); // no celular a música fica mais baixa que no telão
   const ear = { x: 0, y: 0 };
   BR.world.onSfx = (type, x, y, n) => {
+    if (type === 'tick') return SFX.tick(x);
+    if (type === 'go') return SFX.go();
     if (type === 'swing' && n === myN) return; // o próprio golpe já tocou na hora do toque
     if (type === 'death' && n === myN) return SFX.death(1, 0); // a sua morte sempre toca alto e no centro
     const dx = x - ear.x, dy = y - ear.y, vol = Math.max(0, 1 - Math.hypot(dx, dy) / 650);

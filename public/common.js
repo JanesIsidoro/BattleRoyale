@@ -658,7 +658,7 @@ window.BR = (() => {
     disp: new Map(),   // n -> posição suavizada {x, y, a, mv}
     fx: new Map(),     // n -> {swing, hit} momentos do último golpe / dano
     sparks: [],        // choques de espada {x, y, t}
-    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash' | 'death')
+    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash' | 'death' | 'tick' | 'go'; em tick, x = segundos restantes)
   };
 
   function attach(socket) {
@@ -691,6 +691,11 @@ window.BR = (() => {
           if (o.alive && !p.alive && world.onSfx) world.onSfx('death', o.x, o.y, p.n);
           world.fx.set(p.n, f);
         }
+      }
+      // contagem regressiva: um bipe a cada segundo e o "vai!" quando o round começa
+      if (world.onSfx) {
+        if (snap.st === 'countdown' && snap.cd > 0 && (!prev || prev.st !== 'countdown' || prev.cd !== snap.cd)) world.onSfx('tick', snap.cd);
+        else if (snap.st === 'playing' && prev && prev.st === 'countdown') world.onSfx('go');
       }
       for (const [x, y] of s.c || []) {
         world.sparks.push({ x, y, t: now });
