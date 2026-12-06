@@ -160,9 +160,11 @@
   const ear = { x: 0, y: 0 };
   BR.world.onSfx = (type, x, y, n) => {
     if (type === 'swing' && n === myN) return; // o próprio golpe já tocou na hora do toque
+    if (type === 'death' && n === myN) return SFX.death(1, 0); // a sua morte sempre toca alto e no centro
     const dx = x - ear.x, dy = y - ear.y, vol = Math.max(0, 1 - Math.hypot(dx, dy) / 650);
     const pan = Math.max(-1, Math.min(1, dx / 400));
     if (type === 'clash') SFX.clash(Math.min(1, vol * 1.2), pan);
+    else if (type === 'death') SFX.death(Math.min(1, vol * 1.1), pan);
     else SFX.swing(vol * 0.7, pan);
   };
 

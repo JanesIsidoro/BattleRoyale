@@ -46,6 +46,7 @@
   BR.world.onSfx = (type, x) => {
     const pan = (x / BR.world.MAP - 0.5) * 1.4, now = performance.now();
     if (type === 'clash') SFX.clash(0.9, pan);
+    else if (type === 'death') SFX.death(0.85, pan);
     else if (now - swingSlot > 70) { swingSlot = now; SFX.swing(0.45, pan); }
   };
   const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} kill(s)</li>`).join('') + '</ol>';

@@ -658,7 +658,7 @@ window.BR = (() => {
     disp: new Map(),   // n -> posição suavizada {x, y, a, mv}
     fx: new Map(),     // n -> {swing, hit} momentos do último golpe / dano
     sparks: [],        // choques de espada {x, y, t}
-    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash')
+    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash' | 'death')
   };
 
   function attach(socket) {
@@ -688,6 +688,7 @@ window.BR = (() => {
             if (world.onSfx) world.onSfx('swing', p.x, p.y, p.n);
           }
           if (p.hp < o.hp) f.hit = now;
+          if (o.alive && !p.alive && world.onSfx) world.onSfx('death', o.x, o.y, p.n);
           world.fx.set(p.n, f);
         }
       }

@@ -1,6 +1,7 @@
 // Sons do jogo, todos sintetizados com Web Audio (sem arquivos de áudio):
 //   SFX.swing(vol, pan)  — espada cortando o ar
 //   SFX.clash(vol, pan)  — espadas se cruzando (clang metálico)
+//   SFX.death(vol, pan)  — jogador eliminado (golpe surdo + tom descendo)
 //   música de fundo em loop (tambores + baixo + arpejo, em Lá menor)
 // O navegador só libera áudio depois de um toque/clique: o primeiro gesto destrava tudo.
 window.SFX = (() => {
@@ -137,6 +138,49 @@ window.SFX = (() => {
     o2.start(t + 0.015); o2.stop(t + 0.4);
   }
 
+  // ---------- jogador eliminado: baque grave + gemido descendente + "sino" fúnebre ----------
+  function death(vol = 1, pan = 0) {
+    if (!ready() || vol <= 0.01) return;
+    const t = ctx.currentTime;
+    const dst = out(vol * 0.6, pan);
+    // baque do corpo caindo
+    const k = ctx.createOscillator(), kg = ctx.createGain();
+    k.frequency.setValueAtTime(110, t);
+    k.frequency.exponentialRampToValueAtTime(38, t + 0.25);
+    kg.gain.setValueAtTime(0.9, t);
+    kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    k.connect(kg).connect(dst);
+    k.start(t); k.stop(t + 0.4);
+    const lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 700;
+    ng.gain.setValueAtTime(0.6, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    noise(t, 0.2).connect(lp).connect(ng).connect(dst);
+    // tom descendente (o "uóóóm" de derrota)
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(330, t + 0.04);
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.75);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1600, t + 0.04);
+    f.frequency.exponentialRampToValueAtTime(250, t + 0.75);
+    g.gain.setValueAtTime(0.0001, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    o.connect(f).connect(g).connect(dst);
+    o.start(t + 0.04); o.stop(t + 0.85);
+    // duas notas graves de sino (Mi -> Lá, cadência menor)
+    for (const [m, dt] of [[64, 0.12], [57, 0.38]]) {
+      const b = ctx.createOscillator(), bg = ctx.createGain(), tt = t + dt;
+      b.type = 'triangle'; b.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+      bg.gain.setValueAtTime(0.0001, tt);
+      bg.gain.exponentialRampToValueAtTime(0.18, tt + 0.01);
+      bg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.9);
+      b.connect(bg).connect(dst);
+      b.start(tt); b.stop(tt + 0.95);
+    }
+  }
+
   // ---------- música de fundo ----------
   // 16 passos por compasso (semicolcheias), 4 compassos: Am - F - C - G
   const BPM = 112, STEP = 60 / BPM / 4;
@@ -213,5 +257,5 @@ window.SFX = (() => {
     timer = setInterval(schedule, 40);
   }
 
-  return { swing, clash, toggle, bindButton, setMusicVolume, unlock };
+  return { swing, clash, death, toggle, bindButton, setMusicVolume, unlock };
 })();
