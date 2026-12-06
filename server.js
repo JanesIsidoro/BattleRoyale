@@ -33,7 +33,7 @@ const MAX_ROOMS = 100;       // sessões simultâneas no servidor
 const HOST_GONE_MS = 15 * 60 * 1000; // sessão sem host por 15 min é apagada
 const EMPTY_ROOM_MS = 2 * 60 * 1000; // ... ou 2 min se também não tiver jogadores
 const P_R = 22;              // raio do jogador
-const SPEED = 300;           // px/s
+const SPEED = 345;           // px/s
 // Espada: o golpe acerta todos à frente dentro de um arco
 const SWORD_RANGE = 78;      // alcance a partir do centro do jogador
 const SWORD_ARC = 60;        // metade do arco do golpe, em graus (60 = arco de 120°)
