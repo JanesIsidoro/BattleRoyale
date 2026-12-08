@@ -22,6 +22,19 @@
   // então recarregar a página retoma a mesma sessão; outra aba/PC cria uma sessão nova.
   let session = null;
   try { session = JSON.parse(sessionStorage.getItem('br-session')); } catch (e) {}
+
+  // Só existe quando esta aba foi aberta pelo handoff da votação do gamepoolhub
+  // (window.open(gameUrl + '?hubOrigin=...')). Serve para avisar o hub da URL de entrada
+  // da sessão criada, assim quem votou é redirecionado direto, sem escanear outro QR Code.
+  // Numa visita normal, direto no jogo, não existe.
+  const hubOrigin = new URLSearchParams(location.search).get('hubOrigin');
+  let hubNotified = false;
+  function notifyHub(code, joinUrl) {
+    if (!hubOrigin || hubNotified || !window.opener) return;
+    hubNotified = true;
+    try { window.opener.postMessage({ type: 'GAMEPOOLHUB_ROOM_CREATED', roomCode: code, joinUrl }, hubOrigin); } catch (e) {}
+  }
+
   socket.on('connect', () => socket.emit('host', session || {}));
   socket.on('host-ok', (d) => {
     isHost = true;
@@ -32,7 +45,9 @@
       const q = `?room=${encodeURIComponent(d.code)}`;
       $('qrimg').src = `/qr.svg${q}`;
       $('code').textContent = `Session ${d.code}`;
-      fetch(`/join-url${q}`).then((r) => r.json()).then((j) => { $('url').textContent = j.url; }).catch(() => {});
+      fetch(`/join-url${q}`).then((r) => r.json())
+        .then((j) => { $('url').textContent = j.url; notifyHub(d.code, j.url); })
+        .catch(() => notifyHub(d.code, `${location.origin}/play${q}`));
     }
   });
   socket.on('host-replaced', () => { isHost = false; $('status').textContent = 'This session was opened in another tab'; });
