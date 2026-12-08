@@ -3,3 +3,29 @@ node_modules/
 .env.*
 npm-debug.log*
 .DS_Store
+
+# --- Segurança: nunca versionar credenciais ou dados locais ---
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.dump
+*.bak
+credentials*.json
+service-account*.json
+.npmrc
+.claude/settings.local.json
+
+# --- Build / logs / SO ---
+dist/
+build/
+coverage/
+*.log
+Thumbs.db
