@@ -1,6 +1,8 @@
 // Sons do jogo, todos sintetizados com Web Audio (sem arquivos de áudio):
 //   SFX.swing(vol, pan)  — espada cortando o ar
 //   SFX.clash(vol, pan)  — espadas se cruzando (clang metálico)
+//   SFX.bow(vol, pan)    — corda do arco soltando a flecha ("twang" + sopro)
+//   SFX.pickup()         — pegou um power-up do chão
 //   SFX.death(vol, pan)  — jogador eliminado (golpe surdo + tom descendo)
 //   SFX.victory(vol)     — fanfarra quando alguém vence a partida
 //   SFX.tick(sec) / SFX.go() — contagem regressiva antes do round e a largada
@@ -104,6 +106,45 @@ window.SFX = (() => {
     env.gain.exponentialRampToValueAtTime(1, t + dur * 0.35);
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     noise(t, dur).connect(bp).connect(env).connect(dst);
+  }
+
+  // ---------- arco: corda vibrando (tom grave que cai rápido) + sopro da flecha ----------
+  function bow(vol = 1, pan = 0) {
+    if (!ready() || vol <= 0.01) return;
+    const t = ctx.currentTime;
+    const dst = out(vol * 0.5, pan);
+    const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(260 + Math.random() * 30, t);
+    o.frequency.exponentialRampToValueAtTime(95, t + 0.12);
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(400, t + 0.15);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(lp).connect(g).connect(dst);
+    o.start(t); o.stop(t + 0.2);
+    const bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 1.5;
+    bp.frequency.setValueAtTime(3000, t + 0.02); bp.frequency.exponentialRampToValueAtTime(900, t + 0.2);
+    ng.gain.setValueAtTime(0.0001, t + 0.02);
+    ng.gain.exponentialRampToValueAtTime(0.35, t + 0.05);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    noise(t + 0.02, 0.22).connect(bp).connect(ng).connect(dst);
+  }
+
+  // ---------- power-up pego: dois bipes subindo ----------
+  function pickup(vol = 1) {
+    if (!ready()) return;
+    const t = ctx.currentTime, dst = out(vol * 0.4, 0);
+    [[660, 0], [990, 0.07]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.1);
+      o.connect(g).connect(dst);
+      o.start(t + d); o.stop(t + d + 0.12);
+    });
   }
 
   // ---------- espadas se cruzando: parciais inarmônicas de metal + estalo ----------
@@ -346,5 +387,5 @@ window.SFX = (() => {
     timer = setInterval(schedule, 40);
   }
 
-  return { swing, clash, death, victory, tick, go, toggle, bindButton, setMusicVolume, unlock };
+  return { swing, bow, pickup, clash, death, victory, tick, go, toggle, bindButton, setMusicVolume, unlock };
 })();

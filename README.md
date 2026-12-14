@@ -71,6 +71,12 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
   (short range) and **kills in a single hit**. Walls and obstacles block the strike.
 - **Sword clash:** if two players facing each other strike at almost the same time, the swords cross
   ("CLANG!"): nobody loses health and both are knocked back, with a short pause before the next strike.
+- **Bow (power-up):** glowing bows lie around the map (3 + 1 per 2 players, max 12). Walk over one to pick it up and
+  get **5 arrows**. While you have arrows the attack button (🏹, with the arrow count) **shoots instead of swinging**,
+  in the direction you are facing; when they run out it is a sword again. **One arrow kills.** Arrows stop at walls and
+  obstacles. A picked-up bow reappears somewhere else after 25 s. Arrows reset every round.
+- **Deflecting arrows:** a sword strike destroys any arrow that enters its 120° arc while the blade is in the air
+  ("CLANG!"), so time your swing when an arrow is coming at you.
 - There is no healing. Health (100) only drops outside the zone or in lava; the sword takes you down in one hit.
 - The purple zone closes in 5 phases. The dashed white circle shows where it will close. Anyone outside takes
   increasing damage.
@@ -89,7 +95,7 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
 ## Sound
 
 - All audio is synthesized in the browser with the Web Audio API (no audio files): a whoosh when a sword cuts the
-  air, a metallic clang when swords clash, a thud and falling tone when a player is eliminated, a countdown beep each second before a round starts (with a "go" chord when it begins), a brass fanfare when
+  air, a metallic clang when swords clash (or a sword deflects an arrow), a bowstring twang when an arrow is shot, a thud and falling tone when a player is eliminated, a countdown beep each second before a round starts (with a "go" chord when it begins), a brass fanfare when
   someone wins the match, and a looping background track (drums, bass and arpeggio in A minor).
 - The big screen plays every strike and clash, panned left/right by position. The phone plays your own strike
   instantly and your own death at full volume, and other players' strikes, clashes and deaths quieter the farther they are from your camera.
@@ -98,7 +104,7 @@ The host picks the map on the big screen (or leaves it on **Random**). The lobby
 
 ## Quick tweaks (top of `server.js`)
 
-`MAP`, `SPEED`, `P_R` (player size), `MAX_ROOMS`, `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
+`MAP`, `SPEED`, `P_R` (player size), `MAX_ROOMS`, `INTERMISSION_MS`, `TIEBREAK_MAX_S`, `MAX_TIEBREAKS`, `SWORD_RANGE`, `SWORD_ARC`, `SWORD_DMG` (100 = one hit kills), `SWING_CD`, `HIT_DELAY`, `SWING_ACTIVE`, `KNOCKBACK`, `CLASH_PUSH`, `CLASH_STUN`, `BOW_ARROWS`, `ARROW_SPEED`, `ARROW_RANGE`, `ARROW_DMG`, `BOW_CD`, `PICKUP_MIN`/`PICKUP_PER_PLAYER`/`PICKUP_MAX`, `PICKUP_RESPAWN`, `WATER_SLOW`, `LAVA_DPS`, `PHASES` (zone timing and damage), `MAX_PLAYERS`.
 Each map's generation lives in the `GEN` object in `server.js`, and the visuals (colors, decoration, obstacles) live in `THEMES`/`OBST` in `common.js`.
 
 ## Structure
