@@ -367,8 +367,14 @@ window.BR = (() => {
 
   // ---- pequenos sprites fixos ----
   function pixSprite(w, h, fn) { const cv = canvas(w + 2, h + 2), c = cv.getContext('2d'); c.translate(1, 1); fn((col, x, y, ww = 1, hh = 1) => { c.fillStyle = col; c.fillRect(x, y, ww, hh); }); return outline(cv); }
-  let SWORD, TOMB;
+  let SWORD, TOMB, BOW, ARROW;
   function initSprites() {
+    // arco de pé, aberto para a direita (corda à esquerda), e flecha deitada para a direita
+    BOW = pixSprite(5, 15, (P) => {
+      P('#8a5a2b', 0, 0, 2, 1); P('#8a5a2b', 1, 1, 2, 1); P('#a06a35', 2, 2, 1, 3); P('#a06a35', 3, 5, 1, 5); P('#a06a35', 2, 10, 1, 3);
+      P('#8a5a2b', 1, 13, 2, 1); P('#8a5a2b', 0, 14, 2, 1); P('#5a3a1b', 3, 6, 1, 3); P('#e8e0cc', 0, 1, 1, 13);
+    });
+    ARROW = pixSprite(14, 3, (P) => { P('#e74c3c', 0, 0, 3, 1); P('#e74c3c', 0, 2, 3, 1); P('#8a5a2b', 1, 1, 10, 1); P('#cfd6de', 11, 0, 2, 3); P('#eef3f8', 13, 1); });
     // espada deitada para a direita: cabo, guarda, lâmina
     SWORD = pixSprite(15, 3, (P) => { P('#6b4a2f', 0, 1, 3, 1); P('#f1c40f', 0, 1); P('#d4a017', 3, 0, 1, 3); P('#eef3f8', 4, 0, 10, 1); P('#9aa6b2', 4, 1, 10, 1); P('#eef3f8', 14, 0, 1, 1); });
     TOMB = pixSprite(8, 10, (P) => { P('#9aa0a8', 1, 0, 6, 1); P('#9aa0a8', 0, 1, 8, 8); P('#6f757d', 0, 8, 8, 1); P('#b9bec6', 1, 1, 2, 6); P('#4b5058', 3, 2, 2, 5); P('#4b5058', 2, 3, 4, 1); P('#3a5a2a', 0, 9, 8, 1); });
@@ -386,11 +392,22 @@ window.BR = (() => {
     const ease = t === undefined ? 0 : 1 - (1 - t) * (1 - t);
     const sa = t === undefined ? a - 0.9 * sg : a + (-1.2 + 2.4 * ease) * sg;
     const sword = () => {
+      if (o.bow) return bow();
       ctx.save();
       ctx.translate(x, py);
       ctx.rotate(sa);
       if (sg < 0) ctx.scale(1, -1);
       ctx.drawImage(SWORD, 2 * U, -2.5 * U, 17 * U, 5 * U);
+      ctx.restore();
+    };
+    // arco: na mão, apontado para a mira, com um recuo curto depois de atirar
+    const bow = () => {
+      const r = o.shot === undefined ? 0 : 1 - o.shot;
+      ctx.save();
+      ctx.translate(x, py);
+      ctx.rotate(a);
+      ctx.drawImage(BOW, (7 - 2 * r) * U, -8.5 * U, 7 * U, 17 * U);
+      if (r < 0.4) ctx.drawImage(ARROW, (1 - 2 * r) * U, -2.5 * U, 16 * U, 5 * U); // flecha pronta na corda
       ctx.restore();
     };
     if (facing === 1 && !o.noGun) sword();
@@ -399,7 +416,7 @@ window.BR = (() => {
     ctx.drawImage(spr, x - (SW / 2) * U, y - ANCHOR_Y * U, SW * U, SH * U);
     ctx.restore();
     if (facing !== 1 && !o.noGun) sword();
-    if (t !== undefined) { // rastro do corte
+    if (t !== undefined && !o.bow) { // rastro do corte
       const a0 = a - 1.2 * sg;
       ctx.lineCap = 'round';
       for (const [r, w, al] of [[16 * U, 3.5 * U, 0.55], [13 * U, 2 * U, 0.35]]) {
@@ -658,7 +675,9 @@ window.BR = (() => {
     disp: new Map(),   // n -> posição suavizada {x, y, a, mv}
     fx: new Map(),     // n -> {swing, hit} momentos do último golpe / dano
     sparks: [],        // choques de espada {x, y, t}
-    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'clash' | 'death' | 'tick' | 'go'; em tick, x = segundos restantes)
+    arrows: [],        // flechas do último pacote [x, y, ângulo]
+    pickups: [],       // power-ups no chão [x, y, tipo]
+    onSfx: null,       // (tipo, x, y, n) — cada tela decide como tocar o som ('swing' | 'bow' | 'clash' | 'death' | 'tick' | 'go'; em tick, x = segundos restantes)
   };
 
   function attach(socket) {
@@ -674,7 +693,7 @@ window.BR = (() => {
       const prev = world.snap, now = performance.now();
       const snap = {
         st: s.st, cd: s.cd, al: s.al, f: s.f, z: s.z, rd: s.rd, tl: s.tl || 0, im: s.im || 0,
-        p: s.p.map((a) => ({ n: a[0], x: a[1], y: a[2], a: a[3], hp: a[4], alive: !!a[5], kills: a[6], sw: a[7], tot: a[8] || 0 })),
+        p: s.p.map((a) => ({ n: a[0], x: a[1], y: a[2], a: a[3], hp: a[4], alive: !!a[5], kills: a[6], sw: a[7], tot: a[8] || 0, ar: a[9] || 0, sh: a[10] || 0 })),
       };
       if (prev && prev.st === 'playing') {
         const old = new Map(prev.p.map((p) => [p.n, p]));
@@ -687,6 +706,12 @@ window.BR = (() => {
             f.swing = now;
             if (world.onSfx) world.onSfx('swing', p.x, p.y, p.n);
           }
+          // flecha disparada (a própria já foi animada no toque)
+          if (p.sh !== o.sh && !(p.n === world.me && f.localShot && now - f.localShot < 350)) {
+            f.shot = now;
+            if (world.onSfx) world.onSfx('bow', p.x, p.y, p.n);
+          }
+          if (p.ar > o.ar && p.n === world.me && world.onSfx) world.onSfx('pickup', p.x, p.y, p.n);
           if (p.hp < o.hp) f.hit = now;
           if (o.alive && !p.alive && world.onSfx) world.onSfx('death', o.x, o.y, p.n);
           world.fx.set(p.n, f);
@@ -701,6 +726,8 @@ window.BR = (() => {
         world.sparks.push({ x, y, t: now });
         if (world.onSfx) world.onSfx('clash', x, y);
       }
+      world.arrows = s.b || [];
+      world.pickups = s.w || [];
       world.snap = snap;
       world.snapAt = now;
     });
@@ -761,6 +788,23 @@ window.BR = (() => {
     ctx.imageSmoothingEnabled = false;
     if (!snap) return;
 
+    // power-ups no chão (pulsando de leve)
+    for (const [x, y, kind] of world.pickups) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 250 + x);
+      ctx.beginPath();
+      ctx.arc(x, y, (9 + 2 * pulse) * U * 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,230,120,${0.18 + 0.17 * pulse})`; ctx.fill();
+      ctx.lineWidth = U * 0.5; ctx.strokeStyle = `rgba(255,240,170,${0.5 + 0.4 * pulse})`; ctx.stroke();
+      if (kind === 'bow') {
+        ctx.save();
+        ctx.translate(x, y - pulse * U);
+        ctx.rotate(-Math.PI / 4);
+        ctx.drawImage(BOW, -3.5 * U, -8.5 * U, 7 * U, 17 * U);
+        ctx.drawImage(ARROW, -7 * U, -2.5 * U, 16 * U, 5 * U);
+        ctx.restore();
+      }
+    }
+
     // túmulos de quem já caiu
     for (const p of snap.p) {
       if (p.alive || !(snap.st === 'playing' || snap.st === 'ended')) continue;
@@ -775,7 +819,15 @@ window.BR = (() => {
 
     // direção do golpe do próprio jogador (onde a espada vai acertar)
     const meD = list.find((e) => e.p.n === opts.me);
-    if (meD) {
+    if (meD && meD.p.ar > 0) { // com arco: linha da trajetória da flecha
+      const L = 230, ca = Math.cos(meD.d.a), sa = Math.sin(meD.d.a);
+      ctx.setLineDash([8 / k, 8 / k]);
+      ctx.beginPath();
+      ctx.moveTo(meD.d.x + ca * 60, meD.d.y + sa * 60);
+      ctx.lineTo(meD.d.x + ca * L, meD.d.y + sa * L);
+      ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (meD) {
       const R = (world.cfg && world.cfg.SWORD_RANGE) || 64, A = (((world.cfg && world.cfg.SWORD_ARC) || 60) * Math.PI) / 180;
       ctx.beginPath();
       ctx.moveTo(meD.d.x, meD.d.y);
@@ -804,7 +856,23 @@ window.BR = (() => {
       const f = world.fx.get(p.n) || {};
       const moving = d.mv && now - d.mv < 150;
       const frame = moving ? 1 + (Math.floor(now / 140 + p.n * 0.37) % 2) : 0;
-      drawChar(ctx, d.x, d.y, d.a, info.look, info.lk, frame, U, { swing: f.swing && now - f.swing < SWING_MS ? (now - f.swing) / SWING_MS : undefined, white: f.hit && now - f.hit < 90 });
+      drawChar(ctx, d.x, d.y, d.a, info.look, info.lk, frame, U, {
+        swing: f.swing && now - f.swing < SWING_MS ? (now - f.swing) / SWING_MS : undefined,
+        bow: p.ar > 0 || (f.shot && now - f.shot < 250), // a última flecha ainda mostra o arco no disparo
+        shot: f.shot && now - f.shot < 250 ? (now - f.shot) / 250 : undefined,
+        white: f.hit && now - f.hit < 90,
+      });
+    }
+
+    // flechas no ar (andam entre um pacote e outro na direção do voo)
+    const aSpd = (world.cfg && world.cfg.ARROW_SPEED) || 750, adt = Math.min(0.12, (now - world.snapAt) / 1000);
+    for (const [x, y, a] of world.arrows) {
+      const ca = Math.cos(a), sa = Math.sin(a);
+      ctx.save();
+      ctx.translate(x + ca * aSpd * adt, y + sa * aSpd * adt);
+      ctx.rotate(a);
+      ctx.drawImage(ARROW, -12 * U, -2.5 * U, 16 * U, 5 * U);
+      ctx.restore();
     }
 
     // nomes e vida

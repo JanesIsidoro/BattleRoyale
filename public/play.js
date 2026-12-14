@@ -164,12 +164,14 @@
   BR.world.onSfx = (type, x, y, n) => {
     if (type === 'tick') return SFX.tick(x);
     if (type === 'go') return SFX.go();
-    if (type === 'swing' && n === myN) return; // o próprio golpe já tocou na hora do toque
+    if ((type === 'swing' || type === 'bow') && n === myN) return; // o próprio golpe/tiro já tocou na hora do toque
+    if (type === 'pickup') return SFX.pickup();
     if (type === 'death' && n === myN) return SFX.death(1, 0); // a sua morte sempre toca alto e no centro
     const dx = x - ear.x, dy = y - ear.y, vol = Math.max(0, 1 - Math.hypot(dx, dy) / 650);
     const pan = Math.max(-1, Math.min(1, dx / 400));
     if (type === 'clash') SFX.clash(Math.min(1, vol * 1.2), pan);
     else if (type === 'death') SFX.death(Math.min(1, vol * 1.1), pan);
+    else if (type === 'bow') SFX.bow(vol * 0.8, pan);
     else SFX.swing(vol * 0.7, pan);
   };
 
@@ -188,15 +190,17 @@
     const now = performance.now();
     atkFx = now;
     sendInput(true); // envia na hora, sem esperar o próximo ciclo
-    // anima o golpe na hora, sem esperar o servidor (se a espada já estiver pronta)
-    const w = BR.world, s = w.snap, cd = ((w.cfg && w.cfg.SWING_CD) || 0.22) * 1000;
-    const alive = s && s.st === 'playing' && s.p.some((p) => p.n === myN && p.alive);
-    if (alive && now - lastLocalSwing >= cd) {
+    // anima o golpe (ou o tiro de arco) na hora, sem esperar o servidor, se a arma já estiver pronta
+    const w = BR.world, s = w.snap, cfg = w.cfg || {};
+    const mine = s && s.st === 'playing' ? s.p.find((p) => p.n === myN && p.alive) : null;
+    const bow = mine && mine.ar > 0;
+    const cd = (bow ? cfg.BOW_CD || 0.55 : cfg.SWING_CD || 0.22) * 1000;
+    if (mine && now - lastLocalSwing >= cd) {
       lastLocalSwing = now;
       const f = w.fx.get(myN) || {};
-      f.swing = now; f.local = now;
+      if (bow) { f.shot = now; f.localShot = now; SFX.bow(1, 0); }
+      else { f.swing = now; f.local = now; SFX.swing(1, 0); }
       w.fx.set(myN, f);
-      SFX.swing(1, 0);
     }
   }
 
@@ -277,7 +281,7 @@
     const canEdit = !(inMatch && s && (s.st === 'playing' || s.st === 'countdown' || s.st === 'intermission'));
     if (editing && !canEdit) goEl.onclick(); // a partida começou: fecha o editor
     if (canEdit !== editShown) { editShown = canEdit; editEl.style.display = canEdit ? 'block' : 'none'; }
-    drawSticks();
+    drawSticks(me && me.alive ? me.ar : 0);
     if (!s) return;
 
     ctx.textAlign = 'left';
@@ -296,7 +300,7 @@
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
       const rank = 1 + s.p.filter((p) => p.tot > me.tot).length;
-      ctx.fillText(`⚔️ ${me.kills} this round   Σ ${me.tot} total   🏅 #${rank}`, W / 2, H - 17);
+      ctx.fillText(`${me.ar > 0 ? `🏹 ${me.ar}   ` : ''}⚔️ ${me.kills} this round   Σ ${me.tot} total   🏅 #${rank}`, W / 2, H - 17);
     }
 
     // topo: round, tempo, vivos, zona
@@ -427,7 +431,7 @@
     ctx.fillText(sub, W / 2, y + 70, W - 20);
   }
 
-  function drawSticks() {
+  function drawSticks(arrows) {
     // joystick de movimento
     let ox, oy, x, y;
     if (stick.id === null) { ox = x = 90; oy = y = H - 100; ctx.globalAlpha = 0.25; }
@@ -446,11 +450,17 @@
     const b = btnPos(), pressed = performance.now() - atkFx < 150;
     ctx.globalAlpha = pressed ? 0.85 : 0.45;
     ctx.beginPath(); ctx.arc(b.x, b.y, pressed ? BTN_R - 4 : BTN_R, 0, Math.PI * 2);
-    ctx.fillStyle = pressed ? '#f1c40f' : '#c0392b'; ctx.fill();
+    ctx.fillStyle = pressed ? '#f1c40f' : arrows > 0 ? '#2e86c1' : '#c0392b'; ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.font = '34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('⚔️', b.x, b.y + 2);
+    ctx.fillText(arrows > 0 ? '🏹' : '⚔️', b.x, b.y + 2);
+    if (arrows > 0) { // flechas restantes
+      ctx.beginPath(); ctx.arc(b.x + BTN_R * 0.7, b.y - BTN_R * 0.7, 14, 0, Math.PI * 2);
+      ctx.fillStyle = '#f1c40f'; ctx.fill();
+      ctx.fillStyle = '#000'; ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.fillText(String(arrows), b.x + BTN_R * 0.7, b.y - BTN_R * 0.7 + 1);
+    }
     ctx.textBaseline = 'alphabetic';
   }
 

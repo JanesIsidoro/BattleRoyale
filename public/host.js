@@ -64,6 +64,8 @@
     else if (type === 'go') SFX.go();
     else if (type === 'clash') SFX.clash(0.9, pan);
     else if (type === 'death') SFX.death(0.85, pan);
+    else if (type === 'bow') SFX.bow(0.5, pan);
+    else if (type === 'pickup') return;
     else if (now - swingSlot > 70) { swingSlot = now; SFX.swing(0.45, pan); }
   };
   const list = (title, rows) => `<b>${title}</b><ol>` + rows.map((r) => `<li>${esc(r.name)} — ${r.kills} kill(s)</li>`).join('') + '</ol>';

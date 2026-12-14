@@ -46,6 +46,17 @@ const CLASH_PUSH = 520;      // velocidade do empurrão quando as espadas se cru
 const CLASH_STUN = 0.3;      // depois do choque, espera extra antes de golpear de novo
 const ATTACK_BUFFER = 0.25;  // botão apertado um pouco antes da hora ainda vale (fica na fila)
 const MAX_HP = 100;
+// Arco (power-up do mapa): substitui a espada enquanto houver flechas
+const BOW_ARROWS = 5;        // flechas por arco pego
+const ARROW_SPEED = 750;     // px/s (mais lenta que uma bala: dá para reagir e rebater com a espada)
+const ARROW_RANGE = 700;     // distância máxima da flecha
+const ARROW_SUBSTEPS = 4;    // sub-passos por tick (não atravessa paredes finas nem jogadores)
+const ARROW_DMG = 100;       // uma flecha derruba
+const BOW_CD = 0.55;         // intervalo entre flechas (s)
+// Power-ups no chão: encostar pega; somem e reaparecem em outro lugar
+const PICKUP_R = 18;
+const PICKUP_MIN = 3, PICKUP_PER_PLAYER = 0.5, PICKUP_MAX = 12;
+const PICKUP_RESPAWN = 25;   // segundos até reaparecer
 const WATER_SLOW = 0.6;      // multiplicador de velocidade dentro d'água
 const LAVA_DPS = 15;         // dano/s na lava (mapa Vulcão)
 const THEMES = ['floresta', 'deserto', 'neve', 'cidade', 'vulcao'];
@@ -334,7 +345,7 @@ function createRoom(code) {
     obstacles = [];
     areas = [];
     GEN[theme]();
-    mapInfo = { MAP, theme, choice, seed: Math.floor(Math.random() * 2 ** 31), obstacles, areas, cfg: { SPEED, P_R, WATER_SLOW, SWORD_RANGE, SWORD_ARC, SWING_CD } };
+    mapInfo = { MAP, theme, choice, seed: Math.floor(Math.random() * 2 ** 31), obstacles, areas, cfg: { SPEED, P_R, WATER_SLOW, SWORD_RANGE, SWORD_ARC, SWING_CD, BOW_CD, ARROW_SPEED, BOW_ARROWS } };
     mapUsed = false;
   }
   function pickZoneTarget(r) {
@@ -368,9 +379,13 @@ function createRoom(code) {
     mapUsed = true;
     feed = [];
     for (const p of ps) {
-      Object.assign(p, { atkSeen: p.input.atk, hp: MAX_HP, kills: 0, swings: 0, swingAt: -9, hitPending: false, clashed: new Set(), want: -1, kvx: 0, kvy: 0, alive: true, inMatch: true, cd: 0, place: 0, x: -9999, y: -9999 });
+      Object.assign(p, { atkSeen: p.input.atk, hp: MAX_HP, kills: 0, swings: 0, arrows: 0, shots: 0, swingAt: -9, hitPending: false, clashed: new Set(), want: -1, kvx: 0, kvy: 0, alive: true, inMatch: true, cd: 0, place: 0, x: -9999, y: -9999 });
     }
     for (const p of ps) Object.assign(p, freeSpot(P_R, true));
+    arrows = [];
+    pickups = [];
+    const nPick = Math.round(clamp(PICKUP_MIN + ps.length * PICKUP_PER_PLAYER, PICKUP_MIN, PICKUP_MAX));
+    for (let i = 0; i < nPick; i++) pickups.push({ k: 'bow', ...freeSpot(PICKUP_R), on: true, back: 0 });
     // a zona fecha por completo exatamente no fim do round
     const sc = match.curDur / PHASE_TOTAL;
     zone = { x: MAP / 2, y: MAP / 2, r: MAP * 0.75, phase: 0, sc, t: PHASES[0].wait * sc, shrinking: false, dps: 1 };
@@ -418,16 +433,16 @@ function createRoom(code) {
     if (feed.length > 5) feed.shift();
   }
 
-  // cause: 'zona' | 'lava' (quando ninguém deu o golpe)
+  // cause: 'zona' | 'lava' | 'arrow' (quando não há um matador na sala)
   function kill(victim, killer, cause = 'zona') {
     if (!victim.alive) return;
     victim.place = aliveCount();
     victim.alive = false;
     victim.hp = 0;
     if (killer && killer !== victim) killer.kills++;
-    const causeName = cause === 'lava' ? 'Lava' : 'Zone';
-    pushFeed({ k: killer ? killer.name : causeName, kc: killer ? killer.color : cause === 'lava' ? '#ff7b1c' : '#b36bff', v: victim.name, vc: victim.color });
-    io.to(victim.id).emit('dead', { by: killer ? killer.name : cause === 'lava' ? 'the lava' : 'the zone', place: victim.place });
+    const C = { lava: ['Lava', '#ff7b1c', 'the lava'], arrow: ['Arrow', '#c8a165', 'an arrow'] }[cause] || ['Zone', '#b36bff', 'the zone'];
+    pushFeed({ k: killer ? killer.name : C[0], kc: killer ? killer.color : C[1], v: victim.name, vc: victim.color });
+    io.to(victim.id).emit('dead', { by: killer ? killer.name : C[2], place: victim.place });
   }
 
   // ---------------- Pontuação: soma dos abates de todos os rounds ----------------
@@ -493,15 +508,20 @@ function createRoom(code) {
 
   let gameTime = 0;     // segundos de partida (relógio da simulação)
   let clashes = [];     // choques de espada desde o último envio (para o efeito visual)
+  let arrows = [];      // flechas no ar {x, y, vx, vy, a, left (distância restante), owner}
+  let pickups = [];     // power-ups no chão {k, x, y, on, back (gameTime em que reaparece)}
 
-  // q está na área do golpe de p? (alcance + arco à frente de p, sem obstáculo no meio)
-  function inReach(p, q) {
-    const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
-    if (d > SWORD_RANGE + P_R) return false;
+  // o ponto (x, y) está no arco do golpe de p? (alcance + arco à frente; pad = raio do alvo)
+  function inArc(p, x, y, pad) {
+    const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy);
+    if (d > SWORD_RANGE + pad) return false;
     let diff = Math.abs(Math.atan2(dy, dx) - p.angle);
     if (diff > Math.PI) diff = 2 * Math.PI - diff;
-    if (d > P_R && diff > (SWORD_ARC * Math.PI) / 180 + Math.atan2(P_R, d)) return false;
-    return !blocked(p.x, p.y, q.x, q.y);
+    return d <= pad || diff <= (SWORD_ARC * Math.PI) / 180 + Math.atan2(pad, d);
+  }
+  // q está na área do golpe de p? (sem obstáculo no meio)
+  function inReach(p, q) {
+    return inArc(p, q.x, q.y, P_R) && !blocked(p.x, p.y, q.x, q.y);
   }
   const swinging = (q) => gameTime - q.swingAt <= SWING_ACTIVE;
   function shove(q, from, speed) {
@@ -533,6 +553,69 @@ function createRoom(code) {
       q.hp -= SWORD_DMG;
       shove(q, p, KNOCKBACK);
       if (q.hp <= 0) kill(q, p);
+    }
+  }
+
+  function fireArrow(p) {
+    p.arrows--;
+    p.shots = (p.shots + 1) & 255;
+    const cs = Math.cos(p.angle), sn = Math.sin(p.angle), off = P_R + 6;
+    arrows.push({ x: p.x + cs * off, y: p.y + sn * off, vx: cs * ARROW_SPEED, vy: sn * ARROW_SPEED, a: p.angle, left: ARROW_RANGE, owner: p });
+  }
+
+  // flechas em sub-passos: parede para a flecha; espada no meio do golpe rebate; jogador atingido cai
+  function updateArrows() {
+    const step = DT / ARROW_SUBSTEPS, len = ARROW_SPEED * step;
+    const out = [];
+    next: for (const b of arrows) {
+      for (let i = 0; i < ARROW_SUBSTEPS; i++) {
+        b.x += b.vx * step; b.y += b.vy * step; b.left -= len;
+        if (b.left <= 0 || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) continue next;
+        for (const o of obstacles) if (pointInRect(b.x, b.y, o)) continue next;
+        for (const q of players.values()) {
+          if (q === b.owner || !q.inMatch || !q.alive) continue;
+          // defesa: a espada de q está no ar e a flecha entrou no arco do golpe
+          if (swinging(q) && inArc(q, b.x, b.y, 4)) {
+            clashes.push([Math.round(b.x), Math.round(b.y)]);
+            continue next;
+          }
+          if (Math.hypot(q.x - b.x, q.y - b.y) < P_R + 3) {
+            const killer = players.has(b.owner.id) ? b.owner : null;
+            q.hp -= ARROW_DMG;
+            q.kvx = (b.vx / ARROW_SPEED) * KNOCKBACK; q.kvy = (b.vy / ARROW_SPEED) * KNOCKBACK;
+            if (q.hp <= 0) kill(q, killer, 'arrow');
+            continue next;
+          }
+        }
+      }
+      out.push(b);
+    }
+    arrows = out;
+  }
+
+  // efeito de cada power-up; devolve false se o jogador não pode pegar agora
+  function grab(p, k) {
+    switch (k) {
+      case 'bow':
+        if (p.arrows > 0) return false;
+        p.arrows = BOW_ARROWS;
+        return true;
+    }
+    return false;
+  }
+  function updatePickups() {
+    for (const c of pickups) {
+      if (!c.on) {
+        if (gameTime >= c.back) Object.assign(c, freeSpot(PICKUP_R), { on: true });
+        continue;
+      }
+      for (const p of players.values()) {
+        if (!p.inMatch || !p.alive) continue;
+        if (Math.hypot(p.x - c.x, p.y - c.y) < P_R + PICKUP_R && grab(p, c.k)) {
+          c.on = false; c.back = gameTime + PICKUP_RESPAWN;
+          break;
+        }
+      }
     }
   }
 
@@ -576,8 +659,8 @@ function createRoom(code) {
         if (p.want >= 0 && gameTime - p.want > ATTACK_BUFFER) p.want = -1;
         if (p.want >= 0 && p.cd <= 0 && !p.hitPending) {
           p.want = -1;
-          p.cd = SWING_CD;
-          startSwing(p);
+          if (p.arrows > 0) { p.cd = BOW_CD; fireArrow(p); } // com arco: atira
+          else { p.cd = SWING_CD; startSwing(p); }
         }
 
         // dano da zona
@@ -595,6 +678,8 @@ function createRoom(code) {
           resolveSwing(p);
         }
       }
+      updateArrows();
+      updatePickups();
 
       const alive = [...players.values()].filter((p) => p.inMatch && p.alive);
       if (alive.length <= 1) endRound(alive[0]);
@@ -615,13 +700,15 @@ function createRoom(code) {
       p: [],
       f: feed,
       c: clashes,
+      b: state !== 'playing' ? [] : arrows.map((b) => [Math.round(b.x), Math.round(b.y), r1(b.a)]),
+      w: state !== 'playing' && state !== 'countdown' ? [] : pickups.filter((c) => c.on).map((c) => [Math.round(c.x), Math.round(c.y), c.k]),
       z: zone ? [Math.round(zone.x), Math.round(zone.y), Math.round(zone.r), Math.round(zone.tx), Math.round(zone.ty), Math.round(zone.tr), Math.ceil(zone.t), zone.shrinking ? 1 : 0, zone.phase < PHASES.length ? 1 : 0] : null,
     };
     for (const p of players.values()) {
       if (!p.inMatch) continue;
       const t = match && match.totals.get(p.n);
       const total = (t ? t.kills : 0) + (state === 'playing' || state === 'countdown' ? p.kills : 0);
-      snap.p.push([p.n, Math.round(p.x), Math.round(p.y), r1(p.angle), Math.ceil(p.hp), p.alive ? 1 : 0, p.kills, p.swings, total]);
+      snap.p.push([p.n, Math.round(p.x), Math.round(p.y), r1(p.angle), Math.ceil(p.hp), p.alive ? 1 : 0, p.kills, p.swings, total, p.arrows, p.shots]);
     }
     io.to(ch).volatile.emit('s', snap);
     clashes = [];
@@ -653,7 +740,7 @@ function createRoom(code) {
     const n = nextN++;
     players.set(sock.id, {
       id: sock.id, n, name, color: colorFor(n), look: cleanLook(data && data.look),
-      x: -9999, y: -9999, angle: 0, hp: 0, kills: 0, swings: 0, cd: 0, place: 0,
+      x: -9999, y: -9999, angle: 0, hp: 0, kills: 0, swings: 0, arrows: 0, shots: 0, cd: 0, place: 0,
       alive: false, inMatch: false,
       input: { mx: 0, my: 0, atk: 0 }, atkSeen: 0, want: -1, kvx: 0, kvy: 0, swingAt: -9, hitPending: false, clashed: new Set(),
     });
